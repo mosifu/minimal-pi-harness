@@ -1,0 +1,51 @@
+# 契约对齐笔记（对照 pi-coding-agent Skill）
+
+本文件记录 TinyCode 复刻实现相对 Skill 要求的**对齐项、有意偏离项与未实现项**。
+Skill 明确要求：限制必须写进仓库，而不是埋在对话里。
+
+## 1. 已对齐（每条都有可执行验证）
+
+| Skill 要求 | 实现位置 | 验证 |
+|---|---|---|
+| 事件带单调 `sequence`，回放幂等 | `contracts/events.ts`、`kernel/loop.ts` | `kernel.test.ts` → "stamps every event with a monotonic sequence" |
+| 终止时上报 usage / 工具调用数 / 耗时 | `usage_reported` 事件 | "reports usage and tool-call count exactly once" |
+| 预算在 Runtime 侧检查，Core 不检查 | `contracts/budget.ts` + `runAgent` | `budget_iterations` / `budget_tools` / `budget_timeout` 三个测试 |
+| 工具失败可见且不污染无关状态 | `runTool` 捕获后转为 `isError` 结果 | "turns a policy block into an error tool result" |
+| 取消立即停止后续模型/工具工作 | 组合 `AbortSignal` 贯穿 stream 与 tool | "aborts without committing a partial assistant message" |
+| 适配器不得抛异常；失败须带类型 | `StreamFn` 契约 + `readStream` 的 catch | "reports a provider error carried inside the stream" |
+| 无进展即失败 | `no_progress` 守卫（按 trim 判断） | "treats whitespace-only output as no progress" |
+| 工具白名单：未知工具拒绝执行 | `runTool` 的 `toolMap` 查找 | 内核测试的 unknown-tool 分支 |
+| 工具结果视为不可信输入 | `afterToolCall` 钩子（M4 截断） | M4 补测 |
+
+## 2. 有意偏离（附理由）
+
+1. **`run_end` 合并了 run_completed / run_failed / run_cancelled**
+   `status: completed | failed | aborted` 一一对应三种终态，消费者只 switch 一次。
+   Skill 允许"equivalent to"，不要求逐字相同。
+
+2. **没有 `human_input_requested` / `run_resumed`**
+   编码代理的审批是**同步工具闸门**（M3 的 `beforeToolCall` 回调），不是挂起整个 run
+   等待外部输入。引入 awaiting_human 状态会为不存在的产品需求付复杂度成本。
+
+3. **没有 `partial` + `missingMaterial`**
+   该字段服务于"资料不全也先给部分结论"的检索型 Agent。编码代理的产物是磁盘上的
+   真实改动，没有"部分答案"这种可交付形态；失败一律显式 `failed` + 错误码。
+
+4. **重试只发生在"零输出"阶段**
+   已经向消费者发过 text_delta 再重试，会让 UI 和落盘日志出现重复文本。因此
+   `read.error.retryable && text === "" && calls.length === 0` 才重试，否则立即失败。
+
+## 3. 未实现（按里程碑排期）
+
+- **M5**：JSONL 会话持久化与回放。当前事件流只存在于内存。
+- **M7**：真实模型适配器。落地前必须先写 `docs/adapter-mapping.md`，逐项回答
+  Skill 要求的六个映射问题（请求/工具 schema/流式/错误分类/usage/取消）。
+- **M8**：golden transcripts。用真实运行录制 5–10 条事件转录，同时在假适配器与
+  真实适配器上回放，确保升级不改变语义。
+
+## 4. 已知边界
+
+- 路径守卫是策略检查，不是 OS 沙箱；它挡误操作，不挡拥有同等权限的恶意进程。
+- token 估算为字符启发式（M4），不是真实分词器；用于预算判断，不用于计费。
+- 工具并行执行时，`tool_end` 事件按完成顺序发出，而 `message_end` 按调用顺序发出。
+  这是刻意的：UI 要实时性，落盘要确定性。

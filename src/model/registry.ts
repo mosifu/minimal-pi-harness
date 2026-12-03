@@ -1,0 +1,81 @@
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  type FauxProviderHandle,
+  type Model,
+  type MutableModels,
+} from "@earendil-works/pi-ai";
+import { builtinModels } from "@earendil-works/pi-ai/providers/all";
+import type { StreamFn } from "@earendil-works/pi-agent-core";
+
+/**
+ * 模型注册表：把 provider 目录与 mock 开关收敛到一个对象。
+ *
+ * Flow: builtinModels → 可选注册 faux provider → resolve(ref) → streamFn。
+ * `streamFn` 是交给 Pi Agent 的适配器；它只做输出上限裁剪，不搬运响应对象。
+ */
+export class ModelRegistry {
+  readonly models: MutableModels = builtinModels();
+  private mock?: FauxProviderHandle;
+  private outputCap?: number;
+
+  /** 限制单次 maxTokens，避免预付费账户被 402 预检拦下。 */
+  setMaxOutputTokens(cap: number | undefined): void {
+    this.outputCap = cap;
+  }
+
+  /** 注册脚本化离线 provider；脚本即测试输入。 */
+  enableMock(): Model<string> {
+    if (!this.mock) {
+      this.mock = fauxProvider({
+        provider: "mock",
+        models: [{ id: "tinycode-mock", name: "TinyCode Mock" }],
+      });
+      this.models.setProvider(this.mock.provider);
+    }
+    this.mock.setResponses([
+      fauxAssistantMessage(
+        "[mock] 没有配置真实 provider。设置 ANTHROPIC_API_KEY / OPENAI_API_KEY，" +
+          "或使用 TINYCODE_MODEL=mock 配合脚本化回答。",
+      ),
+    ]);
+    return this.mock.getModel();
+  }
+
+  get mockHandle(): FauxProviderHandle | undefined {
+    return this.mock;
+  }
+
+  /** 按显式引用解析模型；未配置密钥时给出可操作的指引。 */
+  async resolve(ref?: { provider?: string; model?: string }): Promise<Model<any>> {
+    if (this.mock && (ref?.provider === "mock" || (!ref?.provider && !ref?.model))) {
+      return this.mock.getModel();
+    }
+    if (ref?.provider && ref?.model) {
+      const found = this.models.getModel(ref.provider, ref.model);
+      if (!found) throw new Error(`Unknown model "${ref.provider}/${ref.model}".`);
+      return found;
+    }
+    const available = ref?.provider
+      ? await this.models.getAvailable(ref.provider)
+      : await this.models.getAvailable();
+    const first = available[0];
+    if (first) return first;
+    throw new Error(
+      "没有可用模型。设置 provider API key，或用 `TINYCODE_MODEL=mock` 走离线脚本。",
+    );
+  }
+
+  /** 交给 Pi Agent 的 StreamFn。 */
+  readonly streamFn: StreamFn = (model, context, options) => {
+    const requested = options?.maxTokens ?? (model as { maxTokens?: number }).maxTokens;
+    const maxTokens =
+      this.outputCap !== undefined && requested !== undefined
+        ? Math.min(requested, this.outputCap)
+        : requested;
+    return this.models.streamSimple(model, context, {
+      ...options,
+      ...(maxTokens !== undefined ? { maxTokens } : {}),
+    });
+  };
+}
