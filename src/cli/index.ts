@@ -9,6 +9,7 @@ import { HookBus } from "../features/hooks.js";
 import { CheckpointStore } from "../features/checkpoint.js";
 import { buildSystemPrompt } from "../features/project-memory.js";
 import { loadConfig, parseModelRef } from "../config/loader.js";
+import { SessionManager } from "../session/manager.js";
 import type { AgentEvent } from "../contracts/events.js";
 
 /**
@@ -37,6 +38,20 @@ async function main(): Promise<number> {
   }
 
   const projectRoot = process.cwd();
+  // 会话存储放在 home，和 .gitignore 无关；TINYCODE_HOME 便于测试重定向。
+  const sessionsDir = process.env.TINYCODE_HOME
+    ? `${process.env.TINYCODE_HOME}/sessions`
+    : `${process.env.HOME ?? process.env.USERPROFILE ?? "."}/.tinycode/sessions`;
+  const sessionManager = new SessionManager(sessionsDir);
+
+  if (argv.includes("--list-sessions")) {
+    const lines = sessionManager.list().map((s) =>
+      `${s.id}\t${s.modifiedAt}\t${s.messageCount} msgs\t${s.title ?? "(untitled)"}`,
+    );
+    process.stdout.write(lines.length ? `${lines.join("\n")}\n` : "还没有会话。\n");
+    return 0;
+  }
+
   const promptIndex = argv.findIndex((arg) => arg === "-p" || arg === "--print");
   const prompt =
     promptIndex >= 0 && argv[promptIndex + 1]
@@ -115,6 +130,26 @@ async function main(): Promise<number> {
     });
   }
 
+  // 会话生命周期：--continue 找当前目录最新会话，--session 指定 id，否则新建。
+  let initialMessages: import("@earendil-works/pi-agent-core").AgentMessage[] = [];
+  const sessionArgIndex = argv.indexOf("--session");
+  const sessionId = sessionArgIndex >= 0 ? argv[sessionArgIndex + 1] : undefined;
+  if (sessionId) {
+    initialMessages = sessionManager.attach(sessionId).messages;
+    process.stderr.write(`[session] attached ${sessionId} (${initialMessages.length} messages)\n`);
+  } else if (argv.includes("--continue")) {
+    const found = sessionManager.latestForCwd(projectRoot);
+    if (found) {
+      initialMessages = sessionManager.attach(found).messages;
+      process.stderr.write(`[session] resumed ${found} (${initialMessages.length} messages)\n`);
+    } else {
+      sessionManager.start(projectRoot, config.model ?? "unknown");
+    }
+  } else {
+    const id = sessionManager.start(projectRoot, config.model ?? "unknown");
+    process.stderr.write(`[session] new ${id}\n`);
+  }
+
   const runtime = new TinyCodeRuntime({
     projectRoot,
     systemPrompt: buildSystemPrompt(
@@ -128,6 +163,8 @@ async function main(): Promise<number> {
     permissions,
     hooks,
     checkpoints,
+    session: sessionManager,
+    initialMessages,
   });
 
   runtime.subscribe((event: AgentEvent) => render(event));

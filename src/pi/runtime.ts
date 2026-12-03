@@ -40,6 +40,10 @@ export interface RuntimeOptions {
   permissions: PermissionManager;
   hooks: HookBus;
   checkpoints: CheckpointStore;
+  /** 会话管理器；传入时定稿消息自动落盘。 */
+  session?: import("../session/manager.js").SessionManager;
+  /** 恢复的历史消息；构造时注入 Agent transcript。 */
+  initialMessages?: AgentMessage[];
   hasHuman?: boolean;
   keepRecentMessages?: number;
 }
@@ -66,6 +70,9 @@ export class TinyCodeRuntime {
         model: options.model,
         thinkingLevel: "minimal",
         tools: options.tools,
+        ...(options.initialMessages && options.initialMessages.length > 0
+          ? { messages: options.initialMessages }
+          : {}),
       },
       transformContext: (messages) => this.transformContext(messages),
       beforeToolCall: (context) => this.beforeToolCall(context),
@@ -74,6 +81,10 @@ export class TinyCodeRuntime {
 
     this.agent.subscribe((event) => {
       void options.hooks.handlePiEvent(event);
+      // 只有定稿消息落盘；流式增量不是稳定边界。
+      if (event.type === "message_end" && options.session) {
+        options.session.record(event.message);
+      }
       this.mapPiEvent(event);
     });
   }

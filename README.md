@@ -52,6 +52,8 @@ node dist/cli/index.js --version
 node dist/cli/index.js -p "describe this project" --hooks
 node dist/cli/index.js -p "x" --plan
 node dist/cli/index.js --list-models
+node dist/cli/index.js --list-sessions
+node dist/cli/index.js -p "继续" --continue
 ```
 
 `--hooks` 会打印 `PreToolUse / PostToolUse / Stop` 的触发日志；`--plan` 进入只读模式，写操作会被闸门拒绝。
@@ -65,7 +67,7 @@ npm test
 npm run build
 ```
 
-当前 47 条测试，全部离线可跑：内核 16 条、工具 17 条、Pi 适配 10 条、项目记忆 4 条。
+当前 61 条测试，全部离线可跑：内核 16、工具 17、Pi 适配 10、项目记忆 4、配置 5、百炼 provider 1、会话 8。
 
 ## 安全边界
 
@@ -84,8 +86,8 @@ npm run build
 
 ## 当前状态
 
-已实现：Pi 架构、七件工具、权限闸门、Hooks、Plan Mode、Checkpoint、TINY.md 项目记忆、mock 端到端演示。
+已实现：Pi 架构、七件工具、权限闸门、Hooks、Plan Mode、Checkpoint、TINY.md 项目记忆、JSONL 会话与恢复、真实模型接入、mock 端到端演示。
 
-待实现：JSONL 会话与恢复、Skills 渐进披露、MCP 接入、自动压缩摘要、全屏 TUI。
+待实现：Skills 渐进披露、MCP 接入、自动压缩摘要、全屏 TUI。
 
 运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`。Node 22+。
