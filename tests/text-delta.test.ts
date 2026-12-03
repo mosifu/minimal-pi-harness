@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { textDelta } from "../src/pi/runtime.js";
+import { textDelta, messageText } from "../src/pi/runtime.js";
 
 describe("流式文本增量", () => {
   it("同一条消息返回新增部分", () => {
@@ -21,5 +21,23 @@ describe("流式文本增量", () => {
     expect(textDelta("same", "same")).toBe("");
     expect(textDelta("abc", "")).toBe("");
     expect(textDelta("", "")).toBe("");
+  });
+});
+
+describe("从消息提取文本", () => {
+  it("只取 text 块，忽略 toolCall 与 thinking", () => {
+    const message = {
+      role: "assistant",
+      content: [
+        { type: "text", text: "答案" },
+        { type: "toolCall", id: "c1", name: "ls", arguments: {} },
+        { type: "thinking", thinking: "内部推理" },
+      ],
+    };
+    expect(messageText(message as never)).toBe("答案");
+  });
+
+  it("非数组内容返回空串", () => {
+    expect(messageText({ role: "assistant", content: "纯字符串" } as never)).toBe("");
   });
 });

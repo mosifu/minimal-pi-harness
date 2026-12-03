@@ -202,14 +202,7 @@ export class TinyCodeRuntime {
         this.lastAssistantText = "";
         break;
       case "message_update": {
-        const content = (event.message as { content?: unknown }).content;
-        const parts = Array.isArray(content) ? content : [];
-        const text = parts
-          .filter((part): part is { type: string; text: string } =>
-            Boolean(part && typeof part === "object" && (part as { type?: string }).type === "text"),
-          )
-          .map((part) => part.text)
-          .join("");
+        const text = messageText(event.message);
         if (text && text !== this.lastAssistantText) {
           // 同一条消息：Pi 每次带累积文本，新文本以旧文本为前缀时只发增量。
           // 不是前缀说明换了消息（message_start 未到达时兜底），整段发出。
@@ -221,9 +214,21 @@ export class TinyCodeRuntime {
         }
         break;
       }
-      case "message_end":
+      case "message_end": {
+        // 兜底：只在 assistant 消息上补发遗漏文本。
+        // 关键：toolResult 消息也有 text 块，不能当作模型回答发出来。
+        if ((event.message as { role?: string }).role !== "assistant") break;
+        const text = messageText(event.message);
+        if (text && text !== this.lastAssistantText) {
+          const delta = textDelta(this.lastAssistantText, text);
+          if (delta.length > 0) {
+            this.emit({ type: "message_delta", turn: 0, delta });
+            this.lastAssistantText = text;
+          }
+        }
         this.emit({ type: "message_end", turn: 0, message: event.message as never });
         break;
+      }
       case "tool_execution_start":
         this.emit({
           type: "tool_start",
@@ -285,6 +290,18 @@ export class TinyCodeRuntime {
 export function textDelta(previous: string, current: string): string {
   if (!current || current === previous) return "";
   return current.startsWith(previous) ? current.slice(previous.length) : current;
+}
+
+/** 从 AgentMessage 中取出全部文本片段；非文本块（thinking / toolCall）忽略。 */
+export function messageText(message: AgentMessage): string {
+  const content = (message as { content?: unknown }).content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .filter((part): part is { type: string; text: string } =>
+      Boolean(part && typeof part === "object" && (part as { type?: string }).type === "text"),
+    )
+    .map((part) => part.text)
+    .join("");
 }
 
 function messageCharsLite(message: AgentMessage): number {

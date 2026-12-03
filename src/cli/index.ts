@@ -93,7 +93,12 @@ async function main(): Promise<number> {
         stopReason: "toolCall",
         timestamp: Date.now(),
       },
-      "已完成只读巡检：项目包含 src、tests、docs 等目录。",
+      {
+        role: "assistant",
+        content: [{ type: "text", text: "已完成只读巡检：项目包含 src、tests、docs 等目录。" }],
+        stopReason: "stop",
+        timestamp: Date.now(),
+      },
     ] as never[]);
   } else if (config.provider?.toLowerCase() === "dashscope") {
     if (!config.baseUrl) {
