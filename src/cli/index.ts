@@ -8,6 +8,7 @@ import { PermissionManager, type PermissionMode } from "../permissions/manager.j
 import { HookBus } from "../features/hooks.js";
 import { CheckpointStore } from "../features/checkpoint.js";
 import { buildSystemPrompt } from "../features/project-memory.js";
+import { loadConfig, parseModelRef } from "../config/loader.js";
 import type { AgentEvent } from "../contracts/events.js";
 
 /**
@@ -24,6 +25,16 @@ async function main(): Promise<number> {
     process.stdout.write(`tinycode ${VERSION}\n`);
     return 0;
   }
+  if (argv.includes("--list-models")) {
+    const registry = new ModelRegistry();
+    const available = await registry.models.getAvailable();
+    process.stdout.write(
+      available.length === 0
+        ? "没有检测到已配置密钥的 provider。请设置对应环境变量。\n"
+        : available.map((m) => `${m.provider}/${m.id}`).join("\n") + "\n",
+    );
+    return 0;
+  }
 
   const projectRoot = process.cwd();
   const promptIndex = argv.findIndex((arg) => arg === "-p" || arg === "--print");
@@ -34,27 +45,47 @@ async function main(): Promise<number> {
 
   const planMode = argv.includes("--plan");
   const modeArg = argv.indexOf("--permission-mode");
-  const mode: PermissionMode = planMode
-    ? "plan"
-    : (modeArg >= 0 ? (argv[modeArg + 1] as PermissionMode) : "ask");
   const showHooks = argv.includes("--hooks");
 
+  // 配置优先级：CLI 参数 > 环境变量 > 配置文件 > 默认 mock。
+  const loaded = loadConfig(projectRoot);
+  for (const warning of loaded.warnings) process.stderr.write(`[config] ${warning}\n`);
+  let config = loaded.config;
+
+  const modelArg = argv.indexOf("--model");
+  if (modelArg >= 0 && argv[modelArg + 1]) config = { ...config, ...parseModelRef(argv[modelArg + 1]!) };
+  const wantMock = argv.includes("--mock") || config.provider?.toLowerCase() === "mock";
+  const mode: PermissionMode = planMode
+    ? "plan"
+    : (modeArg >= 0 ? (argv[modeArg + 1] as PermissionMode) : (config.permissionMode ?? "ask"));
+
   const models = new ModelRegistry();
-  models.setMaxOutputTokens(16_384);
-  const model = models.enableMock();
-  const faux = models.mockHandle!;
-  faux.setResponses([
-    {
-      role: "assistant",
-      content: [
-        { type: "text", text: "我先查看一下项目结构，然后给出结论。" },
-        { type: "toolCall", id: "call_ls_1", name: "ls", arguments: {} },
-      ],
-      stopReason: "toolCall",
-      timestamp: Date.now(),
-    },
-    "已完成只读巡检：项目包含 src、tests、docs 等目录。",
-  ] as never[]);
+  models.setMaxOutputTokens(config.maxOutputTokens ?? 16_384);
+
+  let model;
+  if (wantMock) {
+    model = models.enableMock();
+    const faux = models.mockHandle!;
+    faux.setResponses([
+      {
+        role: "assistant",
+        content: [
+          { type: "text", text: "我先查看一下项目结构，然后给出结论。" },
+          { type: "toolCall", id: "call_ls_1", name: "ls", arguments: {} },
+        ],
+        stopReason: "toolCall",
+        timestamp: Date.now(),
+      },
+      "已完成只读巡检：项目包含 src、tests、docs 等目录。",
+    ] as never[]);
+  } else {
+    try {
+      model = await models.resolve(config);
+    } catch (cause) {
+      process.stderr.write(`[config] ${cause instanceof Error ? cause.message : String(cause)}\n`);
+      return 1;
+    }
+  }
 
   const permissions = new PermissionManager(projectRoot, mode);
   const hooks = new HookBus();
@@ -88,7 +119,9 @@ async function main(): Promise<number> {
   });
 
   runtime.subscribe((event: AgentEvent) => render(event));
-  process.stderr.write(`[tinycode] Pi Agent 持有循环 · mode=${mode} · mock 脚本驱动\n`);
+  process.stderr.write(
+    `[tinycode] Pi Agent 持有循环 · mode=${mode} · model=${wantMock ? "mock" : `${config.provider ?? "auto"}/${config.model ?? "default"}`}\n`,
+  );
 
   const outcome = await runtime.prompt(prompt);
   process.stdout.write(`\n[${outcome.status}] ${outcome.eventCount} product events\n`);

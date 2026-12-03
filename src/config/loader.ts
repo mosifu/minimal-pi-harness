@@ -1,0 +1,95 @@
+import fs from "node:fs";
+import path from "node:path";
+
+/**
+ * 模型配置：只放非敏感信息。
+ *
+ * 密钥永远从环境变量读取（如 ANTHROPIC_API_KEY / OPENAI_API_KEY），
+ * 绝不写入 config.json —— 这个文件会被提交到仓库。
+ */
+export interface TinyConfig {
+  provider?: string;
+  model?: string;
+  maxOutputTokens?: number;
+  permissionMode?: "ask" | "auto" | "plan";
+  context?: {
+    compactAboveTokens?: number;
+    keepRecentMessages?: number;
+    maxToolResultChars?: number;
+  };
+}
+
+export interface LoadedConfig {
+  config: TinyConfig;
+  warnings: string[];
+}
+
+/**
+ * 检测误写进配置文件的密钥字段或密钥值。
+ *
+ * 用精确字段名而不是 `.*token.*`，否则 `maxOutputTokens` 这类正常预算字段会被误报。
+ */
+const SECRET_FIELD_RE =
+  /^(api[_-]?key|apikey|secret|client[_-]?secret|token|access[_-]?token|password|credential|sk-.*)$/i;
+
+function findSecretLikeFields(value: unknown, prefix = ""): string[] {
+  const hits: string[] = [];
+  if (Array.isArray(value) || value === null || typeof value !== "object") return hits;
+  for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+    const field = prefix ? `${prefix}.${key}` : key;
+    if (SECRET_FIELD_RE.test(key) || (typeof nested === "string" && /^sk-[A-Za-z0-9]/.test(nested))) {
+      hits.push(field);
+    } else {
+      hits.push(...findSecretLikeFields(nested, field));
+    }
+  }
+  return hits;
+}
+
+/** 解析 `provider/model` 形式的模型引用。 */
+export function parseModelRef(ref: string): { provider?: string; model?: string } {
+  const idx = ref.indexOf("/");
+  if (idx === -1) return { model: ref };
+  return { provider: ref.slice(0, idx), model: ref.slice(idx + 1) };
+}
+
+/**
+ * 加载配置：文件 → 环境变量覆盖。CLI 参数由调用方再覆盖。
+ *
+ * @param projectRoot 工作区根，配置文件位于 `<root>/.tinycode/config.json`。
+ * @returns 配置与告警列表（文件缺失不是告警）。
+ */
+export function loadConfig(projectRoot: string): LoadedConfig {
+  const warnings: string[] = [];
+  let config: TinyConfig = {};
+  const file = path.join(projectRoot, ".tinycode", "config.json");
+
+  try {
+    const raw = fs.readFileSync(file, "utf8");
+    const json: unknown = JSON.parse(raw);
+    const secrets = findSecretLikeFields(json);
+    if (secrets.length > 0) {
+      warnings.push(
+        `${file} 含疑似密钥字段 ${secrets.map((f) => `"${f}"`).join(", ")}。` +
+          "密钥只能来自环境变量，请从该文件删除。",
+      );
+    }
+    if (json && typeof json === "object" && !Array.isArray(json)) {
+      config = json as TinyConfig;
+    }
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "ENOENT") warnings.push(`读取 ${file} 失败：${(error as Error).message}`);
+  }
+
+  const envModel = process.env.TINYCODE_MODEL;
+  if (envModel && envModel.toLowerCase() !== "mock") {
+    const ref = parseModelRef(envModel);
+    config = { ...config, provider: ref.provider ?? config.provider, model: ref.model ?? config.model };
+  }
+  const envMode = process.env.TINYCODE_PERMISSION_MODE;
+  if (envMode === "ask" || envMode === "auto" || envMode === "plan") {
+    config = { ...config, permissionMode: envMode };
+  }
+  return { config, warnings };
+}

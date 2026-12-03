@@ -12,7 +12,7 @@
 - 记录产品级事件序列（带单调序号），可供 UI 与测试消费。
 - 提供三个扩展点：Plan Mode、Hooks 生命周期、Checkpoint 回滚。
 
-当前使用脚本化 mock 模型运行，无需 API key 即可完整演示。
+当前默认使用脚本化 mock 模型，无需 API key 即可完整演示；也支持接入真实大模型，密钥只从环境变量读取，见 `docs/接入真实模型.md`。
 
 ## 架构
 
@@ -51,6 +51,7 @@ npm run build
 node dist/cli/index.js --version
 node dist/cli/index.js -p "describe this project" --hooks
 node dist/cli/index.js -p "x" --plan
+node dist/cli/index.js --list-models
 ```
 
 `--hooks` 会打印 `PreToolUse / PostToolUse / Stop` 的触发日志；`--plan` 进入只读模式，写操作会被闸门拒绝。
@@ -79,6 +80,7 @@ npm run build
 - `docs/实施文档.md`：实现契约、验收标准与待办排期。
 - `docs/复刻与求职增强指南.md`：行业背景、面试叙事与扩展方向。
 - `docs/CONTRACT_NOTES.md`：设计取舍记录。
+- `docs/接入真实模型.md`：真实模型配置与故障排查。
 
 ## 当前状态
 
