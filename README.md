@@ -1,0 +1,89 @@
+# TinyCode
+
+一个精简的终端编码智能体骨架（Coding Agent Harness）。由 Pi SDK 持有 Agent 循环，本项目负责挂接权限、上下文、扩展与可观测性策略。
+
+本项目用于学习与求职展示：所有模块都有明确边界、可复现测试与可讲述的取舍。
+
+## 它能做什么
+
+- 接收一条提示词，驱动模型流式输出并调用工具。
+- 内置七件工具：`read`、`write`、`edit`、`bash`、`grep`、`find`、`ls`。
+- 执行前做风险分级与四站权限闸门；越界路径由符号链接感知的守卫拒绝。
+- 记录产品级事件序列（带单调序号），可供 UI 与测试消费。
+- 提供三个扩展点：Plan Mode、Hooks 生命周期、Checkpoint 回滚。
+
+当前使用脚本化 mock 模型运行，无需 API key 即可完整演示。
+
+## 架构
+
+```text
+Pi Agent（SDK）
+  └─ 轮次循环、流式解析、工具调度、终止判断
+          ▲
+          │ 五个策略槽位
+TinyCode
+  ├─ streamFn         模型适配器
+  ├─ transformContext 上下文投影
+  ├─ beforeToolCall   权限闸门 + PreToolUse + 快照
+  ├─ afterToolCall    结果截断 + PostToolUse
+  └─ subscribe        Pi 事件 → 产品级事件 + Stop 钩子
+```
+
+目录职责：
+
+| 目录 | 职责 |
+|---|---|
+| `src/pi/` | Pi 适配器：工具转换与 runtime |
+| `src/contracts/` | 事件、消息、工具、错误等类型契约 |
+| `src/tools/` | 七件工具与路径守卫 |
+| `src/permissions/` | 风险分类与权限闸门 |
+| `src/features/` | Hooks 与 Checkpoint |
+| `src/model/` | 模型注册表与 mock |
+| `src/kernel/` | 早期自研循环的对照实现 |
+| `src/cli/` | 装配入口 |
+
+## 快速开始
+
+```bash
+npm install
+npm run build
+
+node dist/cli/index.js --version
+node dist/cli/index.js -p "describe this project" --hooks
+node dist/cli/index.js -p "x" --plan
+```
+
+`--hooks` 会打印 `PreToolUse / PostToolUse / Stop` 的触发日志；`--plan` 进入只读模式，写操作会被闸门拒绝。
+
+## 门禁
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+当前 43 条测试，全部离线可跑：内核 16 条、工具 17 条、Pi 适配 10 条。
+
+## 安全边界
+
+权限系统是**审批层 + 工作区路径守卫**，不是操作系统沙箱：
+
+- 文件工具执行双侧 realpath 规范化，阻止符号链接逃逸；
+- shell 命令经过风险分类与审批流程，但**被批准的命令拥有与当前用户相同的权限**；
+- 需要运行真正不可信的代码时，请使用容器或虚拟机等外部隔离。
+
+## 文档
+
+- `docs/实施文档.md`：实现契约、验收标准与待办排期。
+- `docs/复刻与求职增强指南.md`：行业背景、面试叙事与扩展方向。
+- `docs/CONTRACT_NOTES.md`：设计取舍记录。
+
+## 当前状态
+
+已实现：Pi 架构、七件工具、权限闸门、Hooks、Plan Mode、Checkpoint、mock 端到端演示。
+
+待实现：JSONL 会话与恢复、Skills 渐进披露、MCP 接入、自动压缩摘要、项目记忆、全屏 TUI。
+
+运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`。Node 22+。
