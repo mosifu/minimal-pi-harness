@@ -7,6 +7,7 @@ import { TinyCodeRuntime } from "../pi/runtime.js";
 import { PermissionManager, type PermissionMode } from "../permissions/manager.js";
 import { HookBus } from "../features/hooks.js";
 import { CheckpointStore } from "../features/checkpoint.js";
+import { buildSystemPrompt } from "../features/project-memory.js";
 import type { AgentEvent } from "../contracts/events.js";
 
 /**
@@ -73,9 +74,11 @@ async function main(): Promise<number> {
 
   const runtime = new TinyCodeRuntime({
     projectRoot,
-    systemPrompt:
-      "You are TinyCode. Read before changing. Use tools to verify claims. " +
-      (planMode ? "PLAN MODE: read-only; describe steps, do not modify files." : ""),
+    systemPrompt: buildSystemPrompt(
+      "You are TinyCode. Read before changing. Use tools to verify claims.",
+      projectRoot,
+      planMode ? ["PLAN MODE: read-only; describe steps, do not modify files."] : [],
+    ),
     model,
     streamFn: models.streamFn,
     tools: createPiTools(projectRoot),

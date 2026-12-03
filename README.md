@@ -64,7 +64,7 @@ npm test
 npm run build
 ```
 
-当前 43 条测试，全部离线可跑：内核 16 条、工具 17 条、Pi 适配 10 条。
+当前 47 条测试，全部离线可跑：内核 16 条、工具 17 条、Pi 适配 10 条、项目记忆 4 条。
 
 ## 安全边界
 
@@ -82,8 +82,8 @@ npm run build
 
 ## 当前状态
 
-已实现：Pi 架构、七件工具、权限闸门、Hooks、Plan Mode、Checkpoint、mock 端到端演示。
+已实现：Pi 架构、七件工具、权限闸门、Hooks、Plan Mode、Checkpoint、TINY.md 项目记忆、mock 端到端演示。
 
-待实现：JSONL 会话与恢复、Skills 渐进披露、MCP 接入、自动压缩摘要、项目记忆、全屏 TUI。
+待实现：JSONL 会话与恢复、Skills 渐进披露、MCP 接入、自动压缩摘要、全屏 TUI。
 
 运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`。Node 22+。
