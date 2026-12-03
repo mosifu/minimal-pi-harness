@@ -54,6 +54,8 @@ async function main(): Promise<number> {
 
   const modelArg = argv.indexOf("--model");
   if (modelArg >= 0 && argv[modelArg + 1]) config = { ...config, ...parseModelRef(argv[modelArg + 1]!) };
+  const baseUrlArg = argv.indexOf("--base-url");
+  if (baseUrlArg >= 0 && argv[baseUrlArg + 1]) config = { ...config, baseUrl: argv[baseUrlArg + 1] };
   const wantMock = argv.includes("--mock") || config.provider?.toLowerCase() === "mock";
   const mode: PermissionMode = planMode
     ? "plan"
@@ -78,6 +80,16 @@ async function main(): Promise<number> {
       },
       "已完成只读巡检：项目包含 src、tests、docs 等目录。",
     ] as never[]);
+  } else if (config.provider?.toLowerCase() === "dashscope") {
+    if (!config.baseUrl) {
+      process.stderr.write("[config] dashscope 需要 baseUrl（--base-url、TINYCODE_BASE_URL 或 config.json）\n");
+      return 1;
+    }
+    if (!process.env.DASHSCOPE_API_KEY) {
+      process.stderr.write("[config] 未检测到 DASHSCOPE_API_KEY 环境变量\n");
+      return 1;
+    }
+    model = models.enableDashScope(config.baseUrl, config.model ?? "deepseek-v4.1-flash-1017");
   } else {
     try {
       model = await models.resolve(config);

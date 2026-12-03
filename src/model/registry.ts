@@ -1,10 +1,12 @@
 import {
   fauxAssistantMessage,
   fauxProvider,
+  createProvider,
   type FauxProviderHandle,
   type Model,
   type MutableModels,
 } from "@earendil-works/pi-ai";
+import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 
@@ -22,6 +24,49 @@ export class ModelRegistry {
   /** 限制单次 maxTokens，避免预付费账户被 402 预检拦下。 */
   setMaxOutputTokens(cap: number | undefined): void {
     this.outputCap = cap;
+  }
+
+  /**
+   * 注册阿里百炼的 OpenAI-compatible 端点。
+   *
+   * 密钥只从 DASHSCOPE_API_KEY 读取；baseUrl 与模型 id 由调用方给出，
+   * 不落任何会被提交的文件。
+   *
+   * @param baseUrl OpenAI-compatible 端点（含 /v1）。
+   * @param modelId 百炼模型 id。
+   * @returns 注册后的 Model，可直接交给 Pi Agent。
+   */
+  enableDashScope(baseUrl: string, modelId: string): Model<"openai-completions"> {
+    const model: Model<"openai-completions"> = {
+      id: modelId,
+      name: modelId,
+      api: "openai-completions",
+      provider: "dashscope",
+      baseUrl,
+      reasoning: false,
+      input: ["text"],
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      contextWindow: 128_000,
+      maxTokens: 32_768,
+    };
+    const provider = createProvider({
+      id: "dashscope",
+      name: "Alibaba DashScope",
+      baseUrl,
+      auth: {
+        apiKey: {
+          name: "DashScope API key",
+          resolve: async ({ ctx }) => {
+            const key = await ctx.env("DASHSCOPE_API_KEY");
+            return key ? { auth: { apiKey: key }, source: "DASHSCOPE_API_KEY" } : undefined;
+          },
+        },
+      },
+      models: [model],
+      api: { "openai-completions": openAICompletionsApi() },
+    });
+    this.models.setProvider(provider);
+    return model;
   }
 
   /** 注册脚本化离线 provider；脚本即测试输入。 */

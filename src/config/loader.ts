@@ -10,6 +10,8 @@ import path from "node:path";
 export interface TinyConfig {
   provider?: string;
   model?: string;
+  /** OpenAI-compatible 端点，仅用于自定义 provider（如阿里百炼）。 */
+  baseUrl?: string;
   maxOutputTokens?: number;
   permissionMode?: "ask" | "auto" | "plan";
   context?: {
@@ -87,6 +89,9 @@ export function loadConfig(projectRoot: string): LoadedConfig {
     const ref = parseModelRef(envModel);
     config = { ...config, provider: ref.provider ?? config.provider, model: ref.model ?? config.model };
   }
+  // 环境变量覆盖配置文件中的端点（便于 CI / 本地切换）。
+  const envBaseUrl = process.env.TINYCODE_BASE_URL;
+  if (envBaseUrl) config = { ...config, baseUrl: envBaseUrl };
   const envMode = process.env.TINYCODE_PERMISSION_MODE;
   if (envMode === "ask" || envMode === "auto" || envMode === "plan") {
     config = { ...config, permissionMode: envMode };
