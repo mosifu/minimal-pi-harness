@@ -190,6 +190,9 @@ function render(event: AgentEvent): void {
       process.stdout.write(`  ${event.result.isError ? "✗" : "✓"} ${first}\n`);
       break;
     }
+    case "notice":
+      process.stderr.write(`[notice:${event.level}] ${event.message}\n`);
+      break;
     case "run_end":
       process.stdout.write("\n");
       break;

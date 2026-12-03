@@ -103,6 +103,8 @@ export class TinyCodeRuntime {
     this.error = undefined;
     this.eventCount = 0;
     this.sequence = 0;
+    // 每轮增量以空文本为基准；不清零会让第 2 轮起 delta 错位或整段丢失。
+    this.lastAssistantText = "";
     this.emit({ type: "run_start" });
 
     try {
@@ -118,6 +120,14 @@ export class TinyCodeRuntime {
     }
 
     if (this.status === "completed") {
+      // 模型偶尔返回空文本轮次（只调工具或什么都不做）。静默会让用户以为程序卡住。
+      if (this.lastAssistantText.length === 0) {
+        this.emit({
+          type: "notice",
+          level: "warn",
+          message: "模型本轮未返回文本。可能是偶发空响应；请重试，或用 --hooks 观察工具是否被调用。",
+        });
+      }
       this.emit({ type: "usage_reported", usage: { inputTokens: 0, outputTokens: 0 }, toolCalls: 0, durationMs: 0, model: this.options.model.id });
       this.emit({ type: "run_end", status: "completed", resultText: this.lastAssistantText, error: undefined });
     }
@@ -186,6 +196,11 @@ export class TinyCodeRuntime {
       case "turn_start":
         this.emit({ type: "turn_start", turn: 0 });
         break;
+      case "message_start":
+        // 一条新 assistant 消息开始：增量基准归零。
+        // 不清零会让第 2 轮文本比第 1 轮短时 slice 出空串，回答整段消失。
+        this.lastAssistantText = "";
+        break;
       case "message_update": {
         const content = (event.message as { content?: unknown }).content;
         const parts = Array.isArray(content) ? content : [];
@@ -196,8 +211,13 @@ export class TinyCodeRuntime {
           .map((part) => part.text)
           .join("");
         if (text && text !== this.lastAssistantText) {
-          this.emit({ type: "message_delta", turn: 0, delta: text.slice(this.lastAssistantText.length) });
-          this.lastAssistantText = text;
+          // 同一条消息：Pi 每次带累积文本，新文本以旧文本为前缀时只发增量。
+          // 不是前缀说明换了消息（message_start 未到达时兜底），整段发出。
+          const delta = textDelta(this.lastAssistantText, text);
+          if (delta.length > 0) {
+            this.emit({ type: "message_delta", turn: 0, delta });
+            this.lastAssistantText = text;
+          }
         }
         break;
       }
@@ -251,6 +271,20 @@ export class TinyCodeRuntime {
       }
     }
   }
+}
+
+/**
+ * 从累积文本中算出本次增量。
+ *
+ * @param previous 上一条 message_update 的累积文本。
+ * @param current  本次 message_update 的累积文本。
+ * @returns 需要 emit 的增量；空串表示没有新内容。
+ *
+ * 边界：新消息若不以旧文本为前缀（例如上一轮更长），整段返回而不是 slice 出空串。
+ */
+export function textDelta(previous: string, current: string): string {
+  if (!current || current === previous) return "";
+  return current.startsWith(previous) ? current.slice(previous.length) : current;
 }
 
 function messageCharsLite(message: AgentMessage): number {
