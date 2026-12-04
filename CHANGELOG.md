@@ -1,0 +1,139 @@
+# 变更说明
+
+> 本文件按时间倒序记录项目的实质性变更。格式：版本 / 日期 → 新增 · 变更 · 修复 · 验证。
+> 更早的 bug 修复详见 `docs/修复文档.md`，各模块的机制详见 `docs/` 下的专题文档。
+
+---
+
+## v0.5.0 — 2026-12-04 · MCP stdio 接入
+
+**主题**：接入 Model Context Protocol，外部工具服务器作为可隔离的独立进程进入统一工具注册表。
+**提交**：`0f577bb feat：实现 MCP stdio 接入与故障隔离`
+
+### 新增
+
+- 运行时依赖 `@modelcontextprotocol/sdk@1.32.2`（项目首个非 Pi/zod 依赖）。
+  理由：MCP 是开放协议，自研 JSON-RPC 握手与 stdio 帧解析不划算；
+  官方 SDK 提供 `StdioClientTransport` 与 `Client`，本项目聚焦故障隔离与工具适配。
+- `src/mcp/schema.ts`：zod 配置契约。字段 `command`（必填）、`args`、`env`、
+  `cwd`、`timeoutMs`（正整数 ≤ 120000，默认 10000）。v1 只支持 stdio，不支持 HTTP/SSE。
+- `src/mcp/client.ts`：单连接五态状态机 `idle → connecting → connected | error → closed`。
+  `Promise.race` 有界握手，定时器 `.unref()` 不拖住事件循环；
+  所有异常降级为状态，不外抛。
+- `src/mcp/manager.ts`：并行 `startAll` 与 `shutdown`、工具缓存、状态快照 `statuses()`。
+  因客户端内部消化异常，`Promise.all` 结构上不会因单点失败而整体 reject。
+- `src/mcp/adapter.ts`：MCP 工具 → 本项目 `AgentTool`。
+  命名冲突时加 `<server>_` 前缀；双重冲突则跳过；外部工具一律标为非只读。
+- `fixtures/mock-mcp/server.mjs`：确定性 mock stdio server，暴露 `echo` 与 `fail` 两工具。
+- CLI 新增 `--mcp` 只读状态命令；正常退出前 `await mcp.shutdown()` 清理子进程。
+
+### 变更
+
+- `src/config/loader.ts`：`TinyConfig` 增加 `mcpServers` 字段。
+- `README.md`、`TINY.md`、`docs/实施文档.md`、`docs/CONTRACT_NOTES.md`：
+  依赖声明从"仅 Pi SDK 与 zod"更新为"+ MCP SDK"；
+  MCP 从"待实现"移入"已实现"，待实现只剩自动压缩摘要与全屏 TUI。
+- 文档索引新增 `docs/MCP接入.md`。
+
+### 修复
+
+- 本次新增模块无 bug 修复；但复用并验证了 FIX-006（扩展只读工具识别）的设计前提：
+  MCP 工具刻意不标只读，因此不依赖那条通路。
+
+### 验证
+
+| 检查 | 结果 |
+|---|---|
+| `npm test` | **72 条通过**（新增 8 条 MCP 测试） |
+| `npm run typecheck` / `lint` / `build` | 全绿 |
+| 集成测试 | 真实 stdio 子进程握手、工具枚举、调用、isError 透传、不可达降级、shutdown |
+| `--mcp` 实测 | `[mcp] 1/1 servers connected`，2 tools |
+| 密钥与端点扫描 | 无风险 |
+
+### 设计取舍（面试可讲）
+
+> 核心不是协议本身，SDK 已经封装好。真正的工程判断是故障隔离：
+> 把每条连接的所有异常降级为状态，让上层 `Promise.all` 在结构上不可能因单点失败整体崩溃。
+> 一台服务器挂掉，harness 带着剩余工具照常工作。工具注入走统一注册表，
+> 模型不需要知道工具来自内置还是外部。
+
+---
+
+## v0.4.0 — 2026-12-04 · 测试用例留存与实测问题修复
+
+**主题**：8 条端到端用例留存；修复实测暴露的两处缺陷。
+**提交**：`d74ba24 docs：留存测试用例并修复实测暴露的两处问题`
+
+### 新增
+
+- `docs/测试用例.md`：A 组零网络 4 条 + B 组真实模型 4 条，含首轮实测结果（7/8 通过）。
+
+### 修复
+
+- FIX-005：`TINY.md` 再次文档漂移（Skills 已实现仍列为未实现）。
+  由模型在 Plan Mode 任务中自行发现——证明项目记忆注入生效。
+- FIX-006：Plan Mode 下 `load_skill` 被误判为写操作。
+  根因是 `isReadOnlyTool()` 只认七件内置工具；修复为装配时登记额外只读工具名。
+
+### 验证
+
+- 测试 62 → **64**；四门禁全绿；提交已推送。
+
+---
+
+## v0.3.0 — 2026-12-04 · Skills 渐进披露与稳定性验证
+
+**主题**：上下文工程与真实链路可观测性。
+**提交**：`fc241c7 feat：实现 Skills 渐进披露并完成真实链路稳定性验证`
+
+### 新增
+
+- `src/skills/loader.ts`、`registry.ts`：SKILL.md 发现、frontmatter 解析、
+  `summaryText()` 索引、`load_skill` 工具（普通工具，不设特殊通路）。
+- `skills/code-review/SKILL.md`：示例技能，随仓库提交。
+- `docs/Skills渐进披露.md`、`docs/真实链路稳定性验证.md`。
+- 配置新增 `timeoutMs` / `maxRetries`（提交 `57b6f54`），经 `ModelRegistry` 透传给 Pi `StreamOptions`。
+
+### 验证
+
+- 测试 54 → **62**；索引 112 字符 vs 正文 366 字符（节省 77%）。
+- 稳定性：改前 3 次 1 成功，改后自测 3/3 但用户实测 2/2 失败——
+  **结论修正为"配置改善部分场景，但不能消除 provider 间歇故障"**。
+
+---
+
+## v0.2.0 — 2026-12-04 · 项目改名与死代码清理
+
+**主题**：身份统一与技术债清理。
+
+### 新增
+
+- `docs/Pi架构迁移清理报告.md`：8 文件 / 1691 行删除清单、五点"为什么用 Pi 更好"。
+
+### 变更
+
+- GitHub 仓库 `tinycode-pro` → `mosifu/minimal-pi-harness`；
+  本地文件夹 `TinyCode_Building_TS/` → `minimal-pi-harness/`。
+- 配置目录 `.tinycode/` → `.minipi/`；环境变量 `TINYCODE_*` → `MINIPI_*`；
+  CLI 横幅、版本输出、mock 模型名同步改。
+- 文档端点脱敏：专属 baseUrl 改为占位符，真实端点只留在本地被 gitignore 的配置。
+
+### 修复
+
+- 删除 Pi 迁移后未使用的 8 个文件：旧自研循环（1025 行）、旧注册表、
+  旧 scriptedModel、旧契约、旧测试等，净减 1700 行。
+
+### 验证
+
+- 测试 70 → **54**（差额为已删的 16 条旧循环测试）；四门禁全绿。
+- 公开仓库七项安全检查：无密钥、无密钥文件、无连接串、作者邮箱为 noreply。
+
+---
+
+## v0.1.0 — 2026-12-03 · 基础建设
+
+- Pi SDK 架构迁移：Agent 持有循环，本项目挂五个策略槽位。
+- 七件内置工具、权限闸门、Hooks、Plan Mode、Checkpoint。
+- JSONL 会话持久化与恢复、真实百炼模型接入、mock 离线演示。
+- 错误终态识别（FIX-004）、流式增量修复（FIX-001）、文档一致性修复（FIX-002）。
+- 测试规模：70 条（清理旧循环前）。

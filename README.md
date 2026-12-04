@@ -80,6 +80,7 @@ npm run build
 
 ## 文档
 
+- `CHANGELOG.md`：按版本记录的新增 / 变更 / 修复 / 验证。
 - `docs/实施文档.md`：实现契约、验收标准与待办排期。
 - `docs/复刻与求职增强指南.md`：行业背景、面试叙事与扩展方向。
 - `docs/CONTRACT_NOTES.md`：设计取舍记录。
