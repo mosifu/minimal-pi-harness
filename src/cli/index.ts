@@ -79,6 +79,7 @@ async function main(): Promise<number> {
 
   const models = new ModelRegistry();
   models.setMaxOutputTokens(config.maxOutputTokens ?? 16_384);
+  models.setRequestOptions(config.timeoutMs, config.maxRetries);
 
   let model;
   if (wantMock) {
@@ -103,7 +104,7 @@ async function main(): Promise<number> {
     ] as never[]);
   } else if (config.provider?.toLowerCase() === "dashscope") {
     if (!config.baseUrl) {
-      process.stderr.write("[config] dashscope 需要 baseUrl（--base-url、TINYCODE_BASE_URL 或 config.json）\n");
+      process.stderr.write("[config] dashscope 需要 baseUrl（--base-url、MINIPI_BASE_URL 或 config.json）\n");
       return 1;
     }
     if (!process.env.DASHSCOPE_API_KEY) {

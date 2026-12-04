@@ -20,10 +20,23 @@ export class ModelRegistry {
   readonly models: MutableModels = builtinModels();
   private mock?: FauxProviderHandle;
   private outputCap?: number;
+  private timeoutMs?: number;
+  private maxRetries?: number;
 
   /** 限制单次 maxTokens，避免预付费账户被 402 预检拦下。 */
   setMaxOutputTokens(cap: number | undefined): void {
     this.outputCap = cap;
+  }
+
+  /**
+   * 设置 HTTP 超时与客户端重试次数。
+   *
+   * 两者都透传给 Pi 的 StreamOptions；不设则用 SDK 默认。
+   * 重试发生在请求阶段（尚无文本输出），不会造成 UI 重复文本。
+   */
+  setRequestOptions(timeoutMs: number | undefined, maxRetries: number | undefined): void {
+    this.timeoutMs = timeoutMs;
+    this.maxRetries = maxRetries;
   }
 
   /**
@@ -81,7 +94,7 @@ export class ModelRegistry {
     this.mock.setResponses([
       fauxAssistantMessage(
         "[mock] 没有配置真实 provider。设置 ANTHROPIC_API_KEY / OPENAI_API_KEY，" +
-          "或使用 TINYCODE_MODEL=mock 配合脚本化回答。",
+          "或使用 MINIPI_MODEL=mock 配合脚本化回答。",
       ),
     ]);
     return this.mock.getModel();
@@ -107,7 +120,7 @@ export class ModelRegistry {
     const first = available[0];
     if (first) return first;
     throw new Error(
-      "没有可用模型。设置 provider API key，或用 `TINYCODE_MODEL=mock` 走离线脚本。",
+      "没有可用模型。设置 provider API key，或用 `MINIPI_MODEL=mock` 走离线脚本。",
     );
   }
 
@@ -121,6 +134,8 @@ export class ModelRegistry {
     return this.models.streamSimple(model, context, {
       ...options,
       ...(maxTokens !== undefined ? { maxTokens } : {}),
+      ...(this.timeoutMs !== undefined ? { timeoutMs: this.timeoutMs } : {}),
+      ...(this.maxRetries !== undefined ? { maxRetries: this.maxRetries } : {}),
     });
   };
 }

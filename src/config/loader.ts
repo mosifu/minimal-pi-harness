@@ -13,6 +13,10 @@ export interface TinyConfig {
   /** OpenAI-compatible 端点，仅用于自定义 provider（如阿里百炼）。 */
   baseUrl?: string;
   maxOutputTokens?: number;
+  /** HTTP 请求超时（毫秒）；不设则用 SDK 默认（OpenAI 客户端为 10 分钟）。 */
+  timeoutMs?: number;
+  /** 客户端重试次数；不设则用 SDK 默认。 */
+  maxRetries?: number;
   permissionMode?: "ask" | "auto" | "plan";
   context?: {
     compactAboveTokens?: number;
@@ -84,15 +88,15 @@ export function loadConfig(projectRoot: string): LoadedConfig {
     if (code !== "ENOENT") warnings.push(`读取 ${file} 失败：${(error as Error).message}`);
   }
 
-  const envModel = process.env.TINYCODE_MODEL;
+  const envModel = process.env.MINIPI_MODEL;
   if (envModel && envModel.toLowerCase() !== "mock") {
     const ref = parseModelRef(envModel);
     config = { ...config, provider: ref.provider ?? config.provider, model: ref.model ?? config.model };
   }
   // 环境变量覆盖配置文件中的端点（便于 CI / 本地切换）。
-  const envBaseUrl = process.env.TINYCODE_BASE_URL;
+  const envBaseUrl = process.env.MINIPI_BASE_URL;
   if (envBaseUrl) config = { ...config, baseUrl: envBaseUrl };
-  const envMode = process.env.TINYCODE_PERMISSION_MODE;
+  const envMode = process.env.MINIPI_PERMISSION_MODE;
   if (envMode === "ask" || envMode === "auto" || envMode === "plan") {
     config = { ...config, permissionMode: envMode };
   }

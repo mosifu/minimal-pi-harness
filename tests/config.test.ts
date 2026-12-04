@@ -6,20 +6,20 @@ import { loadConfig, parseModelRef } from "../src/config/loader.js";
 
 describe("模型配置", () => {
   let root: string;
-  const savedModel = process.env.TINYCODE_MODEL;
-  const savedMode = process.env.TINYCODE_PERMISSION_MODE;
+  const savedModel = process.env.MINIPI_MODEL;
+  const savedMode = process.env.MINIPI_PERMISSION_MODE;
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), "minipi-config-"));
-    delete process.env.TINYCODE_MODEL;
-    delete process.env.TINYCODE_PERMISSION_MODE;
+    delete process.env.MINIPI_MODEL;
+    delete process.env.MINIPI_PERMISSION_MODE;
   });
   afterEach(() => {
     fs.rmSync(root, { recursive: true, force: true });
-    if (savedModel === undefined) delete process.env.TINYCODE_MODEL;
-    else process.env.TINYCODE_MODEL = savedModel;
-    if (savedMode === undefined) delete process.env.TINYCODE_PERMISSION_MODE;
-    else process.env.TINYCODE_PERMISSION_MODE = savedMode;
+    if (savedModel === undefined) delete process.env.MINIPI_MODEL;
+    else process.env.MINIPI_MODEL = savedModel;
+    if (savedMode === undefined) delete process.env.MINIPI_PERMISSION_MODE;
+    else process.env.MINIPI_PERMISSION_MODE = savedMode;
   });
 
   it("没有配置文件时返回空配置，不产生告警", () => {
@@ -32,12 +32,20 @@ describe("模型配置", () => {
     fs.mkdirSync(path.join(root, ".minipi"));
     fs.writeFileSync(
       path.join(root, ".minipi", "config.json"),
-      JSON.stringify({ provider: "openai", model: "gpt-4o-mini", maxOutputTokens: 4096 }),
+      JSON.stringify({
+        provider: "openai",
+        model: "gpt-4o-mini",
+        maxOutputTokens: 4096,
+        timeoutMs: 120000,
+        maxRetries: 2,
+      }),
     );
     const loaded = loadConfig(root);
     expect(loaded.config.provider).toBe("openai");
     expect(loaded.config.model).toBe("gpt-4o-mini");
     expect(loaded.config.maxOutputTokens).toBe(4096);
+    expect(loaded.config.timeoutMs).toBe(120000);
+    expect(loaded.config.maxRetries).toBe(2);
     expect(loaded.warnings).toEqual([]);
   });
 
@@ -47,8 +55,8 @@ describe("模型配置", () => {
       path.join(root, ".minipi", "config.json"),
       JSON.stringify({ provider: "openai", model: "gpt-4o-mini" }),
     );
-    process.env.TINYCODE_MODEL = "anthropic/claude-sonnet-4";
-    process.env.TINYCODE_PERMISSION_MODE = "auto";
+    process.env.MINIPI_MODEL = "anthropic/claude-sonnet-4";
+    process.env.MINIPI_PERMISSION_MODE = "auto";
     const loaded = loadConfig(root);
     expect(loaded.config.provider).toBe("anthropic");
     expect(loaded.config.model).toBe("claude-sonnet-4");
