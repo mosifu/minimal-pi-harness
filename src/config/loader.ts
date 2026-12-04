@@ -23,6 +23,14 @@ export interface TinyConfig {
     keepRecentMessages?: number;
     maxToolResultChars?: number;
   };
+  /** MCP stdio 服务器配置；以服务器名为键。 */
+  mcpServers?: Record<string, {
+    command: string;
+    args?: string[];
+    env?: Record<string, string>;
+    cwd?: string;
+    timeoutMs?: number;
+  }>;
 }
 
 export interface LoadedConfig {

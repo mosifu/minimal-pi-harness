@@ -1,0 +1,87 @@
+import { McpClient, type McpConnectionState, type McpCallResult, type McpToolInfo } from "./client.js";
+import { mcpServerSchema, type McpServerInput } from "./schema.js";
+
+/** 单台服务器的状态快照，供 CLI 输出。 */
+export interface McpServerStatus {
+  name: string;
+  status: McpConnectionState;
+  toolCount: number;
+  error?: string;
+  command: string;
+}
+
+/**
+ * McpManager：持有全部 MCP 客户端并并行编排。
+ *
+ * Flow: 构造客户端 → startAll 并行连接并缓存工具 → statuses 查询 → shutdown 并行关闭。
+ * 故障隔离：client.connect() 内部消化异常，故 Promise.all 不会因单台服务器失败而整体 reject。
+ */
+export class McpManager {
+  private readonly clients = new Map<string, McpClient>();
+  private readonly toolCache = new Map<string, McpToolInfo[]>();
+  private readonly configs = new Map<string, import("./schema.js").McpServerConfig>();
+
+  constructor(servers: Record<string, McpServerInput>) {
+    for (const [name, input] of Object.entries(servers)) {
+      const config = mcpServerSchema.parse(input);
+      this.clients.set(name, new McpClient(name, config));
+      this.configs.set(name, config);
+    }
+  }
+
+  get size(): number {
+    return this.clients.size;
+  }
+
+  /**
+   * 并行连接全部服务器；故障被记录，从不抛出。
+   *
+   * 副作用：拉起子进程、填充工具缓存。
+   */
+  async startAll(): Promise<void> {
+    await Promise.all(
+      [...this.clients.values()].map(async (client) => {
+        await client.connect();
+        if (client.status === "connected") {
+          this.toolCache.set(client.serverName, await client.listTools());
+        }
+      }),
+    );
+  }
+
+  /** 只读状态快照；不触发任何网络或子进程操作。 */
+  statuses(): McpServerStatus[] {
+    return [...this.clients.values()].map((client) => ({
+      name: client.serverName,
+      status: client.status,
+      toolCount: this.toolCache.get(client.serverName)?.length ?? 0,
+      error: client.error,
+      command: this.configs.get(client.serverName)?.command ?? "",
+    }));
+  }
+
+  /** 已连接的客户端列表；适配器只遍历这些。 */
+  clientsList(): McpClient[] {
+    return [...this.clients.values()];
+  }
+
+  toolsOf(serverName: string): McpToolInfo[] {
+    return this.toolCache.get(serverName) ?? [];
+  }
+
+  /**
+   * 委托工具调用。
+   *
+   * @throws 服务器名未知时抛错（编程期配置错误，设计上允许上抛）。
+   */
+  async callTool(serverName: string, toolName: string, args: Record<string, unknown>): Promise<McpCallResult> {
+    const client = this.clients.get(serverName);
+    if (!client) throw new Error(`Unknown MCP server "${serverName}"`);
+    return client.callTool(toolName, args);
+  }
+
+  /** 并行关闭全部客户端；尽力清理，不抛异常。 */
+  async shutdown(): Promise<void> {
+    await Promise.all([...this.clients.values()].map((client) => client.close()));
+  }
+}

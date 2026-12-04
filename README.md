@@ -68,7 +68,7 @@ npm test
 npm run build
 ```
 
-当前 64 条测试，全部离线可跑：工具 17、Pi 适配 12、项目记忆 4、配置 5、百炼 provider 1、会话 8、增量与错误终态 9、Skills 8。
+当前 72 条测试，全部离线可跑：工具 17、Pi 适配 12、项目记忆 4、配置 5、百炼 provider 1、会话 8、增量与错误终态 9、Skills 8、MCP 8。
 
 ## 安全边界
 
@@ -90,6 +90,7 @@ npm run build
 - `docs/真实链路稳定性验证.md`：3 次真实模型调用的稳定性数据与判断方法。
 - `docs/Skills渐进披露.md`：技能发现、索引注入与按需加载机制。
 - `docs/测试用例.md`：8 条端到端用例与首轮实测结果。
+- `docs/MCP接入.md`：stdio 多服务器并行、四道故障隔离防线与工具注入。
 
 ## 当前状态
 
@@ -97,6 +98,9 @@ npm run build
 
 已实现：Skills 渐进披露（索引进系统提示词，正文由 load_skill 按需加载）。
 
-待实现：MCP 接入、自动压缩摘要、全屏 TUI。
+已实现：MCP stdio 接入（多服务器并行、故障隔离、工具注入）。
 
-运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`。Node 22+。
+待实现：自动压缩摘要、全屏 TUI。
+
+运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`、
+`@modelcontextprotocol/sdk`（MCP stdio 协议，官方 SDK 避免自研 JSON-RPC）。Node 22+。

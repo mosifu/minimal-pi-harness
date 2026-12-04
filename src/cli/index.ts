@@ -11,6 +11,9 @@ import { buildSystemPrompt } from "../features/project-memory.js";
 import { loadConfig, parseModelRef } from "../config/loader.js";
 import { SessionManager } from "../session/manager.js";
 import { SkillRegistry, createLoadSkillTool } from "../skills/registry.js";
+import { McpManager } from "../mcp/manager.js";
+import { mcpToolsToAgentTools } from "../mcp/adapter.js";
+import { parseMcpServers } from "../mcp/schema.js";
 import type { AgentEvent } from "../contracts/events.js";
 
 /**
@@ -145,6 +148,24 @@ async function main(): Promise<number> {
     process.stderr.write(`[skills] discovered ${skills.size}\n`);
   }
 
+  // MCP：并行连接 stdio 服务器；单台故障降级为状态，不影响启动。
+  const mcpConfigs = parseMcpServers(config.mcpServers);
+  const mcp = new McpManager(mcpConfigs);
+  if (mcp.size > 0) {
+    await mcp.startAll();
+    const connected = mcp.statuses().filter((s) => s.status === "connected").length;
+    process.stderr.write(`[mcp] ${connected}/${mcp.size} servers connected\n`);
+  }
+
+  if (argv.includes("--mcp")) {
+    for (const status of mcp.statuses()) {
+      const suffix = status.error ? ` (${status.error})` : "";
+      process.stdout.write(`${status.status}\t${status.name}\t${status.toolCount} tools\t${status.command}${suffix}\n`);
+    }
+    await mcp.shutdown();
+    return mcp.statuses().some((s) => s.status === "error") ? 1 : 0;
+  }
+
   // 会话生命周期：--continue 找当前目录最新会话，--session 指定 id，否则新建。
   let initialMessages: import("@earendil-works/pi-agent-core").AgentMessage[] = [];
   const sessionArgIndex = argv.indexOf("--session");
@@ -179,7 +200,10 @@ async function main(): Promise<number> {
     ),
     model,
     streamFn: models.streamFn,
-    tools: createPiTools(projectRoot, skills.size > 0 ? [createLoadSkillTool(skills)] : []),
+    tools: createPiTools(projectRoot, [
+      ...(skills.size > 0 ? [createLoadSkillTool(skills)] : []),
+      ...mcpToolsToAgentTools(mcp),
+    ]),
     permissions,
     hooks,
     checkpoints,
@@ -193,6 +217,7 @@ async function main(): Promise<number> {
   );
 
   const outcome = await runtime.prompt(prompt);
+  await mcp.shutdown();
   process.stdout.write(`\n[${outcome.status}] ${outcome.eventCount} product events\n`);
   return outcome.status === "completed" ? 0 : 1;
 }
