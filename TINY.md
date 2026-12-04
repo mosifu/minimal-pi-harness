@@ -28,7 +28,7 @@
 ## 已知边界
 
 已实现：Pi 架构、七件工具、权限闸门、Hooks、Plan Mode、Checkpoint、
-项目记忆、JSONL 会话与恢复、真实模型接入。
+项目记忆、Skills 渐进披露、JSONL 会话与恢复、真实模型接入。
 
-尚未实现：Skills 渐进披露、MCP、自动压缩摘要、全屏 TUI。
+尚未实现：MCP、自动压缩摘要、全屏 TUI。
 运行时依赖仅 Pi SDK 与 zod；mock 模式无需 API key。

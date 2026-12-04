@@ -39,18 +39,34 @@ export function toPiTool(tool: AgentTool, projectRoot: string): PiAgentTool {
 }
 
 /**
+ * 额外注册的只读工具名。
+ *
+ * Pi AgentTool 没有 readOnly 字段，权限层只能靠这张表识别。
+ * 由 createPiTools 在装配时填充，避免 isReadOnlyTool 只认七件内置工具
+ * 而把 load_skill 等扩展工具误判为写操作（Plan Mode 下会被错误拒绝）。
+ */
+const extraReadOnlyTools = new Set<string>();
+
+/**
  * 把工具适配成 Pi 工具数组。
+ *
+ * 副作用：把 extra 中标为 readOnly 的工具名登记进只读表。
  *
  * @param projectRoot 工作区根。
  * @param extra       额外工具（如 load_skill），默认空数组。
  * @returns 适配后的工具列表。
  */
 export function createPiTools(projectRoot: string, extra: readonly AgentTool[] = []): PiAgentTool[] {
+  extraReadOnlyTools.clear();
+  for (const tool of extra) {
+    if (tool.readOnly === true) extraReadOnlyTools.add(tool.name);
+  }
   return [...createBuiltinTools(), ...extra].map((tool) => toPiTool(tool, projectRoot));
 }
 
 /** 供权限层识别“只读”语义；Pi AgentTool 没有 readOnly 字段。 */
 export function isReadOnlyTool(name: string): boolean {
+  if (extraReadOnlyTools.has(name)) return true;
   return createBuiltinTools().some((tool) => tool.name === name && tool.readOnly === true);
 }
 

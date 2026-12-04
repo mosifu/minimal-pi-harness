@@ -5,7 +5,7 @@ import { describe, expect, it, beforeEach, afterEach } from "vitest";
 import { classify, PermissionManager } from "../src/permissions/manager.js";
 import { HookBus, type HookName } from "../src/features/hooks.js";
 import { CheckpointStore } from "../src/features/checkpoint.js";
-import { createPiTools } from "../src/pi/adapter.js";
+import { createPiTools, isReadOnlyTool } from "../src/pi/adapter.js";
 
 describe("风险分类", () => {
   it("区分只读、写入与灾难性命令", () => {
@@ -106,5 +106,31 @@ describe("Pi 工具适配", () => {
       expect(typeof tool.execute).toBe("function");
       expect(tool.label.length).toBeGreaterThan(0);
     }
+  });
+
+  it("额外注册的只读工具被权限层识别", () => {
+    const extraReadOnly = {
+      name: "load_skill",
+      description: "Load a skill",
+      readOnly: true,
+      parameters: { type: "object" as const, properties: {}, additionalProperties: false },
+      execute: async () => ({ content: "", isError: false }),
+    };
+    createPiTools(process.cwd(), [extraReadOnly]);
+    expect(isReadOnlyTool("load_skill")).toBe(true);
+    expect(isReadOnlyTool("write")).toBe(false);
+  });
+
+  it("重新装配时清空上一次的额外只读工具", () => {
+    const extraReadOnly = {
+      name: "load_skill",
+      description: "Load a skill",
+      readOnly: true,
+      parameters: { type: "object" as const, properties: {}, additionalProperties: false },
+      execute: async () => ({ content: "", isError: false }),
+    };
+    createPiTools(process.cwd(), [extraReadOnly]);
+    createPiTools(process.cwd());
+    expect(isReadOnlyTool("load_skill")).toBe(false);
   });
 });
