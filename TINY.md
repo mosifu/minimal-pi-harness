@@ -1,4 +1,4 @@
-# TinyCode 项目约定
+# Minimal Pi Harness 项目约定
 
 ## 定位
 

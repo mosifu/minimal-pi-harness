@@ -1,6 +1,8 @@
-# TinyCode
+# Minimal Pi Harness
 
 一个精简的终端编码智能体骨架（Coding Agent Harness）。由 Pi SDK 持有 Agent 循环，本项目负责挂接权限、上下文、扩展与可观测性策略。
+
+命名含义：`minimal` 表示只做策略层、不重复实现循环；`pi` 点明技术栈；`harness` 表示这是骨架而非成品。
 
 本项目用于学习与求职展示：所有模块都有明确边界、可复现测试与可讲述的取舍。
 
@@ -21,7 +23,7 @@ Pi Agent（SDK）
   └─ 轮次循环、流式解析、工具调度、终止判断
           ▲
           │ 五个策略槽位
-TinyCode
+本项目
   ├─ streamFn         模型适配器
   ├─ transformContext 上下文投影
   ├─ beforeToolCall   权限闸门 + PreToolUse + 快照
