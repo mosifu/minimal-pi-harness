@@ -68,7 +68,7 @@ npm test
 npm run build
 ```
 
-当前 54 条测试，全部离线可跑：工具 17、Pi 适配 10、项目记忆 4、配置 5、百炼 provider 1、会话 8、增量与错误终态 9。
+当前 62 条测试，全部离线可跑：工具 17、Pi 适配 10、项目记忆 4、配置 5、百炼 provider 1、会话 8、增量与错误终态 9、Skills 8。
 
 ## 安全边界
 
@@ -87,11 +87,15 @@ npm run build
 - `docs/修复文档.md`：bug 的症状、根因、修复与验证记录。发现或解决 bug 时必须更新此文件。
 - `docs/Pi架构迁移清理报告.md`：旧循环清理清单、验证结果与选择 Pi 框架的五点理由。
 - `docs/面试预演自检1.md`：三个检查点的讲解与自测框架（架构分界 / 讲 bug / 讲取舍）。
+- `docs/真实链路稳定性验证.md`：3 次真实模型调用的稳定性数据与判断方法。
+- `docs/Skills渐进披露.md`：技能发现、索引注入与按需加载机制。
 
 ## 当前状态
 
 已实现：Pi 架构、七件工具、权限闸门、Hooks、Plan Mode、Checkpoint、TINY.md 项目记忆、JSONL 会话与恢复、真实模型接入、mock 端到端演示。
 
-待实现：Skills 渐进披露、MCP 接入、自动压缩摘要、全屏 TUI。
+已实现：Skills 渐进披露（索引进系统提示词，正文由 load_skill 按需加载）。
+
+待实现：MCP 接入、自动压缩摘要、全屏 TUI。
 
 运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`。Node 22+。

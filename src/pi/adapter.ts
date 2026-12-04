@@ -38,9 +38,15 @@ export function toPiTool(tool: AgentTool, projectRoot: string): PiAgentTool {
   };
 }
 
-/** 把七件内置工具一次性适配成 Pi 工具数组。 */
-export function createPiTools(projectRoot: string): PiAgentTool[] {
-  return createBuiltinTools().map((tool) => toPiTool(tool, projectRoot));
+/**
+ * 把工具适配成 Pi 工具数组。
+ *
+ * @param projectRoot 工作区根。
+ * @param extra       额外工具（如 load_skill），默认空数组。
+ * @returns 适配后的工具列表。
+ */
+export function createPiTools(projectRoot: string, extra: readonly AgentTool[] = []): PiAgentTool[] {
+  return [...createBuiltinTools(), ...extra].map((tool) => toPiTool(tool, projectRoot));
 }
 
 /** 供权限层识别“只读”语义；Pi AgentTool 没有 readOnly 字段。 */

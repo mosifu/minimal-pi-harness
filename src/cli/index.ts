@@ -10,6 +10,7 @@ import { CheckpointStore } from "../features/checkpoint.js";
 import { buildSystemPrompt } from "../features/project-memory.js";
 import { loadConfig, parseModelRef } from "../config/loader.js";
 import { SessionManager } from "../session/manager.js";
+import { SkillRegistry, createLoadSkillTool } from "../skills/registry.js";
 import type { AgentEvent } from "../contracts/events.js";
 
 /**
@@ -135,6 +136,14 @@ async function main(): Promise<number> {
     });
   }
 
+  // 技能渐进披露：索引进系统提示词，正文由 load_skill 按需加载。
+  const skills = new SkillRegistry();
+  skills.discover(projectRoot);
+  const skillIndex = skills.summaryText();
+  if (skills.size > 0) {
+    process.stderr.write(`[skills] discovered ${skills.size}\n`);
+  }
+
   // 会话生命周期：--continue 找当前目录最新会话，--session 指定 id，否则新建。
   let initialMessages: import("@earendil-works/pi-agent-core").AgentMessage[] = [];
   const sessionArgIndex = argv.indexOf("--session");
@@ -158,13 +167,18 @@ async function main(): Promise<number> {
   const runtime = new TinyCodeRuntime({
     projectRoot,
     systemPrompt: buildSystemPrompt(
-      "You are TinyCode. Read before changing. Use tools to verify claims.",
+      "You are Minimal Pi Harness. Read before changing. Use tools to verify claims.",
       projectRoot,
-      planMode ? ["PLAN MODE: read-only; describe steps, do not modify files."] : [],
+      [
+        ...(planMode ? ["PLAN MODE: read-only; describe steps, do not modify files."] : []),
+        ...(skillIndex ? [
+          "## Available skills (use load_skill to read full instructions when relevant)\n" + skillIndex,
+        ] : []),
+      ],
     ),
     model,
     streamFn: models.streamFn,
-    tools: createPiTools(projectRoot),
+    tools: createPiTools(projectRoot, skills.size > 0 ? [createLoadSkillTool(skills)] : []),
     permissions,
     hooks,
     checkpoints,

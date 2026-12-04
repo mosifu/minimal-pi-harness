@@ -41,7 +41,8 @@ Skill 明确要求：限制必须写进仓库，而不是埋在对话里。
 
 ## 3. 未实现（按优先级排期）
 
-- **高**：Skills 渐进披露。系统提示词只放 `name: description`，正文按需取回。
+- **已实现**：Skills 渐进披露（2026-12-04）。系统提示词只放 `name: description`，
+  正文由 `load_skill` 按需取回；详见 `docs/Skills渐进披露.md`。
 - **中**：MCP stdio 接入、自动压缩摘要（当前只有基础上下文投影）。
 - **低**：全屏 TUI、更多 provider、golden transcripts（真实运行录制 5–10 条事件转录回放）。
 
