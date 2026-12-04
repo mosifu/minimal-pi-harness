@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { textDelta, messageText } from "../src/pi/runtime.js";
+import { textDelta, messageText, modelFailure } from "../src/pi/runtime.js";
 
 describe("流式文本增量", () => {
   it("同一条消息返回新增部分", () => {
@@ -39,5 +39,25 @@ describe("从消息提取文本", () => {
 
   it("非数组内容返回空串", () => {
     expect(messageText({ role: "assistant", content: "纯字符串" } as never)).toBe("");
+  });
+});
+
+describe("模型错误终态", () => {
+  it("stopReason=error 时返回 errorMessage", () => {
+    const message = {
+      role: "assistant",
+      content: [],
+      stopReason: "error",
+      errorMessage: "402 Insufficient Balance",
+    };
+    expect(modelFailure(message as never)).toBe("402 Insufficient Balance");
+  });
+
+  it("error 但无详情时给兜底说明", () => {
+    expect(modelFailure({ stopReason: "error", content: [] } as never)).toBe("provider error");
+  });
+
+  it("正常消息不产生错误", () => {
+    expect(modelFailure({ stopReason: "stop", content: [] } as never)).toBeUndefined();
   });
 });

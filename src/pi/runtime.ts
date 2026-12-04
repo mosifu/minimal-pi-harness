@@ -89,6 +89,9 @@ export class TinyCodeRuntime {
     });
   }
 
+  /** 记录模型返回的错误终态；由 message_end 事件写入。 */
+  private modelError?: string;
+
   /** 产品级事件订阅；UI、会话落盘与测试都挂这里。 */
   subscribe(listener: (event: AgentEvent) => void): () => void {
     this.subscribers.push(listener);
@@ -105,6 +108,7 @@ export class TinyCodeRuntime {
     this.sequence = 0;
     // 每轮增量以空文本为基准；不清零会让第 2 轮起 delta 错位或整段丢失。
     this.lastAssistantText = "";
+    this.modelError = undefined;
     this.emit({ type: "run_start" });
 
     try {
@@ -119,18 +123,29 @@ export class TinyCodeRuntime {
       };
     }
 
-    if (this.status === "completed") {
-      // 模型偶尔返回空文本轮次（只调工具或什么都不做）。静默会让用户以为程序卡住。
-      if (this.lastAssistantText.length === 0) {
-        this.emit({
-          type: "notice",
-          level: "warn",
-          message: "模型本轮未返回文本。可能是偶发空响应；请重试，或用 --hooks 观察工具是否被调用。",
-        });
-      }
-      this.emit({ type: "usage_reported", usage: { inputTokens: 0, outputTokens: 0 }, toolCalls: 0, durationMs: 0, model: this.options.model.id });
-      this.emit({ type: "run_end", status: "completed", resultText: this.lastAssistantText, error: undefined });
+    // 模型返回 error 终态但没有任何文本时，给出可行动的提示。
+    if (this.lastAssistantText.length === 0) {
+      const detail = this.modelError ? `原因：${this.modelError}` : "模型未返回文本，可能是空响应。";
+      this.emit({
+        type: "notice",
+        level: "warn",
+        message: `${detail} 请重试；若持续失败，检查 provider 额度或 --model 设置。`,
+      });
     }
+
+    this.emit({
+      type: "usage_reported",
+      usage: { inputTokens: 0, outputTokens: 0 },
+      toolCalls: 0,
+      durationMs: 0,
+      model: this.options.model.id,
+    });
+    this.emit({
+      type: "run_end",
+      status: this.status,
+      resultText: this.lastAssistantText,
+      error: this.error,
+    });
     return { status: this.status, error: this.error, eventCount: this.eventCount };
   }
 
@@ -218,6 +233,13 @@ export class TinyCodeRuntime {
         // 兜底：只在 assistant 消息上补发遗漏文本。
         // 关键：toolResult 消息也有 text 块，不能当作模型回答发出来。
         if ((event.message as { role?: string }).role !== "assistant") break;
+        // 捕获模型返回的错误终态，让最终状态与 notice 都能说明真正原因。
+        const failure = modelFailure(event.message);
+        if (failure) {
+          this.modelError = failure;
+          this.status = "failed";
+          this.error = { code: "runtime_error", message: failure, retryable: true };
+        }
         const text = messageText(event.message);
         if (text && text !== this.lastAssistantText) {
           const delta = textDelta(this.lastAssistantText, text);
@@ -290,6 +312,17 @@ export class TinyCodeRuntime {
 export function textDelta(previous: string, current: string): string {
   if (!current || current === previous) return "";
   return current.startsWith(previous) ? current.slice(previous.length) : current;
+}
+
+/**
+ * 从 assistant 消息中提取错误终态的原因。
+ *
+ * @returns 错误说明；正常消息返回 undefined。
+ */
+export function modelFailure(message: AgentMessage): string | undefined {
+  if ((message as { stopReason?: string }).stopReason !== "error") return undefined;
+  const detail = (message as { errorMessage?: string }).errorMessage;
+  return detail && detail.length > 0 ? detail : "provider error";
 }
 
 /** 从 AgentMessage 中取出全部文本片段；非文本块（thinking / toolCall）忽略。 */
