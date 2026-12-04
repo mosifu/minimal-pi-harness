@@ -5,7 +5,7 @@ import { resolveWorkspacePath } from "../tools/paths.js";
 /**
  * Checkpoint：编辑前做文件快照，按调用 id 回滚。
  *
- * Flow: edit 执行前 → capture(paths) → 快照写入 .tinycode/checkpoints/<id>.json
+ * Flow: edit 执行前 → capture(paths) → 快照写入 .minipi/checkpoints/<id>.json
  *       → 失败或被拒 → restore(id) 逐字节写回。
  *
  * 边界：只快照显式声明的路径；不追踪 bash 造成的间接改动（如实声明，不冒充完整 undo）。
@@ -20,7 +20,7 @@ export class CheckpointStore {
   constructor(private readonly projectRoot: string) {}
 
   private get dir(): string {
-    return path.join(resolveWorkspacePath(this.projectRoot, "."), ".tinycode", "checkpoints");
+    return path.join(resolveWorkspacePath(this.projectRoot, "."), ".minipi", "checkpoints");
   }
 
   /**

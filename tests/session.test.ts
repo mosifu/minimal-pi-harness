@@ -14,7 +14,7 @@ const assistantMessage = (text: string): AgentMessage =>
 describe("JSONL 会话存储", () => {
   let dir: string;
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "tinycode-session-"));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "minipi-session-"));
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
@@ -65,7 +65,7 @@ describe("JSONL 会话存储", () => {
 describe("会话管理器", () => {
   let dir: string;
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "tinycode-mgr-"));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "minipi-mgr-"));
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 

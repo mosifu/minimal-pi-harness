@@ -23,7 +23,7 @@ import type { AgentEvent } from "../contracts/events.js";
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv.includes("--version") || argv.includes("-v")) {
-    process.stdout.write(`tinycode ${VERSION}\n`);
+    process.stdout.write(`minimal-pi-harness ${VERSION}\n`);
     return 0;
   }
   if (argv.includes("--list-models")) {
@@ -38,10 +38,10 @@ async function main(): Promise<number> {
   }
 
   const projectRoot = process.cwd();
-  // 会话存储放在 home，和 .gitignore 无关；TINYCODE_HOME 便于测试重定向。
-  const sessionsDir = process.env.TINYCODE_HOME
-    ? `${process.env.TINYCODE_HOME}/sessions`
-    : `${process.env.HOME ?? process.env.USERPROFILE ?? "."}/.tinycode/sessions`;
+  // 会话存储放在 home，和 .gitignore 无关；MINIPI_HOME 便于测试重定向。
+  const sessionsDir = process.env.MINIPI_HOME
+    ? `${process.env.MINIPI_HOME}/sessions`
+    : `${process.env.HOME ?? process.env.USERPROFILE ?? "."}/.minipi/sessions`;
   const sessionManager = new SessionManager(sessionsDir);
 
   if (argv.includes("--list-sessions")) {
@@ -174,7 +174,7 @@ async function main(): Promise<number> {
 
   runtime.subscribe((event: AgentEvent) => render(event));
   process.stderr.write(
-    `[tinycode] Pi Agent 持有循环 · mode=${mode} · model=${wantMock ? "mock" : `${config.provider ?? "auto"}/${config.model ?? "default"}`}\n`,
+    `[minipi] Pi Agent 持有循环 · mode=${mode} · model=${wantMock ? "mock" : `${config.provider ?? "auto"}/${config.model ?? "default"}`}\n`,
   );
 
   const outcome = await runtime.prompt(prompt);

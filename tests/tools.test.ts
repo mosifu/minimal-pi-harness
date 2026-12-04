@@ -23,7 +23,7 @@ let root: string;
 let ctx: ToolContext;
 
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), "tinycode-tools-"));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "minipi-tools-"));
   ctx = { projectRoot: root, signal: new AbortController().signal };
 });
 
@@ -156,7 +156,7 @@ describe("workspace guard", () => {
   });
 
   it("rejects a symlink that points outside", () => {
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "tinycode-outside-"));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "minipi-outside-"));
     try {
       try {
         fs.symlinkSync(outside, path.join(root, "link"), "junction");

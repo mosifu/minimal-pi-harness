@@ -21,7 +21,7 @@ describe("风险分类", () => {
 describe("权限四站闸门", () => {
   let root: string;
   beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), "tinycode-perm-"));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "minipi-perm-"));
   });
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
@@ -73,7 +73,7 @@ describe("Hooks 生命周期", () => {
 describe("Checkpoint 回滚", () => {
   let root: string;
   beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), "tinycode-ckpt-"));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "minipi-ckpt-"));
   });
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 

@@ -74,7 +74,7 @@ export class ModelRegistry {
     if (!this.mock) {
       this.mock = fauxProvider({
         provider: "mock",
-        models: [{ id: "tinycode-mock", name: "TinyCode Mock" }],
+        models: [{ id: "minipi-mock", name: "Minimal Pi Mock" }],
       });
       this.models.setProvider(this.mock.provider);
     }

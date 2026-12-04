@@ -95,7 +95,7 @@ Pi 生态提供 provider 目录、模型目录、工具协议、会话类型。�
 | remote 内嵌 token | 无 |
 | 入库图片 EXIF | 无图片 |
 
-发现一处暴露：`docs/接入真实模型.md` 含百炼专属端点域名。本次已改为 `<你的百炼 OpenAI-compatible 端点>` 占位符；真实端点仅保留在本地被 gitignore 的 `.tinycode/config.json`。
+发现一处暴露：`docs/接入真实模型.md` 含百炼专属端点域名。本次已改为 `<你的百炼 OpenAI-compatible 端点>` 占位符；真实端点仅保留在本地被 gitignore 的 `.minipi/config.json`。
 
 ## 六、可讲点总结
 

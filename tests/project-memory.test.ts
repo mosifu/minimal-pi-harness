@@ -7,7 +7,7 @@ import { readProjectMemory, buildSystemPrompt } from "../src/features/project-me
 describe("项目记忆", () => {
   let root: string;
   beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), "tinycode-memory-"));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "minipi-memory-"));
   });
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 

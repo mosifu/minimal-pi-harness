@@ -10,7 +10,7 @@ describe("模型配置", () => {
   const savedMode = process.env.TINYCODE_PERMISSION_MODE;
 
   beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), "tinycode-config-"));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "minipi-config-"));
     delete process.env.TINYCODE_MODEL;
     delete process.env.TINYCODE_PERMISSION_MODE;
   });
@@ -29,9 +29,9 @@ describe("模型配置", () => {
   });
 
   it("读取项目配置", () => {
-    fs.mkdirSync(path.join(root, ".tinycode"));
+    fs.mkdirSync(path.join(root, ".minipi"));
     fs.writeFileSync(
-      path.join(root, ".tinycode", "config.json"),
+      path.join(root, ".minipi", "config.json"),
       JSON.stringify({ provider: "openai", model: "gpt-4o-mini", maxOutputTokens: 4096 }),
     );
     const loaded = loadConfig(root);
@@ -42,9 +42,9 @@ describe("模型配置", () => {
   });
 
   it("环境变量覆盖配置文件", () => {
-    fs.mkdirSync(path.join(root, ".tinycode"));
+    fs.mkdirSync(path.join(root, ".minipi"));
     fs.writeFileSync(
-      path.join(root, ".tinycode", "config.json"),
+      path.join(root, ".minipi", "config.json"),
       JSON.stringify({ provider: "openai", model: "gpt-4o-mini" }),
     );
     process.env.TINYCODE_MODEL = "anthropic/claude-sonnet-4";
@@ -56,9 +56,9 @@ describe("模型配置", () => {
   });
 
   it("检测到配置文件里的疑似密钥字段并告警", () => {
-    fs.mkdirSync(path.join(root, ".tinycode"));
+    fs.mkdirSync(path.join(root, ".minipi"));
     fs.writeFileSync(
-      path.join(root, ".tinycode", "config.json"),
+      path.join(root, ".minipi", "config.json"),
       JSON.stringify({ provider: "openai", apiKey: "sk-should-not-be-here" }),
     );
     const loaded = loadConfig(root);

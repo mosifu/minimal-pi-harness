@@ -58,13 +58,13 @@ export function parseModelRef(ref: string): { provider?: string; model?: string 
 /**
  * 加载配置：文件 → 环境变量覆盖。CLI 参数由调用方再覆盖。
  *
- * @param projectRoot 工作区根，配置文件位于 `<root>/.tinycode/config.json`。
+ * @param projectRoot 工作区根，配置文件位于 `<root>/.minipi/config.json`。
  * @returns 配置与告警列表（文件缺失不是告警）。
  */
 export function loadConfig(projectRoot: string): LoadedConfig {
   const warnings: string[] = [];
   let config: TinyConfig = {};
-  const file = path.join(projectRoot, ".tinycode", "config.json");
+  const file = path.join(projectRoot, ".minipi", "config.json");
 
   try {
     const raw = fs.readFileSync(file, "utf8");
