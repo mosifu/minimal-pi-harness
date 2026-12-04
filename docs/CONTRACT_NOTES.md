@@ -3,13 +3,17 @@
 本文件记录本项目相对 Skill 要求的**对齐项、有意偏离项与未实现项**。
 Skill 明确要求：限制必须写进仓库，而不是埋在对话里。
 
+> **2026-12-04 架构迁移说明**：项目已切换到 Pi SDK 架构，循环由 Pi `Agent` 持有。
+> 下表中标注「历史」的条目描述的是迁移前的自研循环实现，对应代码已删除；
+> 保留记录是为了说明契约的来源，当前实现见 `src/pi/runtime.ts`。
+
 ## 1. 已对齐（每条都有可执行验证）
 
 | Skill 要求 | 实现位置 | 验证 |
 |---|---|---|
-| 事件带单调 `sequence`，回放幂等 | `contracts/events.ts`、`kernel/loop.ts` | `kernel.test.ts` → "stamps every event with a monotonic sequence" |
+| 事件带单调 `sequence`，回放幂等（历史） | 原 `contracts/events.ts` + `kernel/loop.ts`，现 `pi/runtime.ts` 的 `emit()` | 原 `kernel.test.ts`，现 `pi-harness.test.ts` |
 | 终止时上报 usage / 工具调用数 / 耗时 | `usage_reported` 事件 | "reports usage and tool-call count exactly once" |
-| 预算在 Runtime 侧检查，Core 不检查 | `contracts/budget.ts` + `runAgent` | `budget_iterations` / `budget_tools` / `budget_timeout` 三个测试 |
+| 预算在 Runtime 侧检查，Core 不检查（历史） | 原 `contracts/budget.ts` + `runAgent`；Pi 架构下由 `ModelRegistry.setMaxOutputTokens()` 承担输出上限 | 原三个 budget 测试已随旧循环删除 |
 | 工具失败可见且不污染无关状态 | `runTool` 捕获后转为 `isError` 结果 | "turns a policy block into an error tool result" |
 | 取消立即停止后续模型/工具工作 | 组合 `AbortSignal` 贯穿 stream 与 tool | "aborts without committing a partial assistant message" |
 | 适配器不得抛异常；失败须带类型 | `StreamFn` 契约 + `readStream` 的 catch | "reports a provider error carried inside the stream" |

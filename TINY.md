@@ -18,7 +18,6 @@
 - `src/permissions/`：风险分类与四站闸门。
 - `src/features/`：Hooks、Checkpoint、项目记忆。
 - `src/model/`：模型注册表与 mock。
-- `src/kernel/`：早期自研循环，仅作对照，不参与运行。
 
 ## 开发约定
 

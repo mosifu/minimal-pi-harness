@@ -41,7 +41,6 @@ Pi Agent（SDK）
 | `src/permissions/` | 风险分类与权限闸门 |
 | `src/features/` | Hooks 与 Checkpoint |
 | `src/model/` | 模型注册表与 mock |
-| `src/kernel/` | 早期自研循环的对照实现 |
 | `src/cli/` | 装配入口 |
 
 ## 快速开始
@@ -69,7 +68,7 @@ npm test
 npm run build
 ```
 
-当前 61 条测试，全部离线可跑：内核 16、工具 17、Pi 适配 10、项目记忆 4、配置 5、百炼 provider 1、会话 8。
+当前 54 条测试，全部离线可跑：工具 17、Pi 适配 10、项目记忆 4、配置 5、百炼 provider 1、会话 8、增量与错误终态 9。
 
 ## 安全边界
 
