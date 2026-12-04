@@ -158,12 +158,15 @@ async function main(): Promise<number> {
   }
 
   if (argv.includes("--mcp")) {
-    for (const status of mcp.statuses()) {
+    const statuses = mcp.statuses();
+    for (const status of statuses) {
       const suffix = status.error ? ` (${status.error})` : "";
       process.stdout.write(`${status.status}\t${status.name}\t${status.toolCount} tools\t${status.command}${suffix}\n`);
     }
+    // 退出码必须在 shutdown 前算：close() 会把 error 态覆盖成 closed。
+    const hasError = statuses.some((s) => s.status === "error");
     await mcp.shutdown();
-    return mcp.statuses().some((s) => s.status === "error") ? 1 : 0;
+    return hasError ? 1 : 0;
   }
 
   // 会话生命周期：--continue 找当前目录最新会话，--session 指定 id，否则新建。
