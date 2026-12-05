@@ -8,13 +8,13 @@ import {
   type AfterToolCallResult,
   type StreamFn,
 } from "@earendil-works/pi-agent-core";
-import type { Message as PiMessage } from "@earendil-works/pi-ai";
 import type { Model } from "@earendil-works/pi-ai";
 import type { AgentEvent, AgentEventBody, RunStatus } from "../contracts/events.js";
 import type { TaggedError } from "../contracts/errors.js";
 import { PermissionManager } from "../permissions/manager.js";
 import { HookBus } from "../features/hooks.js";
 import { CheckpointStore } from "../features/checkpoint.js";
+import { compactMessages, type CompactionResult, type Summarizer } from "../features/compaction.js";
 import type { AgentTool as PiAgentTool } from "@earendil-works/pi-agent-core";
 
 /**
@@ -46,6 +46,15 @@ export interface RuntimeOptions {
   initialMessages?: AgentMessage[];
   hasHuman?: boolean;
   keepRecentMessages?: number;
+  /** 自动压缩的 token 阈值；不设则用 60_000。 */
+  compactAboveTokens?: number;
+  /**
+   * LLM 摘要回调；不设则仍执行规则式压缩（占位摘要）。
+   * 由 CLI 注入 models.completeSimple，runtime 不依赖具体模型层。
+   */
+  summarizer?: Summarizer;
+  /** 压缩发生时的观察回调，供 CLI 输出 notice。 */
+  onCompaction?: (result: CompactionResult) => void;
 }
 
 export interface RunOutcome {
@@ -156,20 +165,21 @@ export class TinyCodeRuntime {
 
   private lastAssistantText = "";
 
-  /** 槽位 2：投影上下文。保留最近消息，超限时把旧消息压缩成一条摘要。 */
+  /** 槽位 2：投影上下文。超阈值时调用 LLM 摘要旧消息，失败降级为占位摘要。 */
   private async transformContext(messages: AgentMessage[]): Promise<AgentMessage[]> {
-    const keep = this.options.keepRecentMessages ?? 12;
-    if (messages.length <= keep) return messages;
-    const chars = messages.reduce((sum, message) => sum + messageCharsLite(message), 0);
-    if (chars < 60_000) return messages;
-
-    const recent = messages.slice(-keep);
-    const summary: PiMessage = {
-      role: "user",
-      content: `[conversation-summary] ${messages.length - keep} earlier messages compacted. Recent messages preserved verbatim.`,
-      timestamp: Date.now(),
-    };
-    return [summary as AgentMessage, ...recent];
+    const summarizer = this.options.summarizer ?? (async () => {
+      throw new Error("no summarizer configured");
+    });
+    const { messages: projected, result } = await compactMessages(
+      messages,
+      {
+        compactAboveTokens: this.options.compactAboveTokens,
+        keepRecentMessages: this.options.keepRecentMessages,
+      },
+      summarizer,
+    );
+    if (result.compacted) this.options.onCompaction?.(result);
+    return projected;
   }
 
   /** 槽位 3：权限闸门 + PreToolUse + 编辑前快照。 */
@@ -335,9 +345,4 @@ export function messageText(message: AgentMessage): string {
     )
     .map((part) => part.text)
     .join("");
-}
-
-function messageCharsLite(message: AgentMessage): number {
-  const content = (message as { content?: unknown }).content;
-  return content ? JSON.stringify(content).length : 0;
 }

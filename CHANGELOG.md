@@ -5,6 +5,35 @@
 
 ---
 
+## v0.6.0 — 2026-12-05 · 自动压缩摘要（LLM + 降级）
+
+**主题**：槽位 2（上下文投影）从占位摘要升级为真实 LLM 摘要。
+**用户选择与取舍**：LLM 摘要 + 自动触发（放弃规则式 + 手动触发方案）。
+
+### 新增
+
+- `src/features/compaction.ts`：纯函数压缩器——阈值判断、文本提取、
+  24K 字符尾部裁剪、LLM 摘要合成、失败降级。
+- `tests/compaction.test.ts`：8 条确定性测试。
+- `docs/自动压缩摘要.md`：结构、取舍、边界与面试话术。
+
+### 变更
+
+- `src/pi/runtime.ts`：槽位 2 调用压缩器；新增 `summarizer` / `compactAboveTokens`
+  / `keepRecentMessages` / `onCompaction` 注入点（runtime 不依赖模型层）。
+- `src/cli/index.ts`：注入 `models.completeSimple` 摘要器与 `[compact]` 日志。
+- 配置中原有的 `context.compactAboveTokens` / `keepRecentMessages` **首次接通 runtime**。
+- README/TINY/CONTRACT_NOTES/实施文档同步"自动压缩摘要已实现"。
+
+### 验证
+
+- 测试 **77 → 85 条**，全绿；四门禁全绿。
+- 真实 LLM 端到端：208 条消息长会话触发 `[compact] LLM summary of 208 messages`。
+- 降级路径：provider 返回空文本时输出占位摘要，主循环仍 `[completed]`——
+  两次实测结果不同，印证了降级设计的价值。
+
+---
+
 ## v0.5.2 — 2026-12-05 · 安全修复：输出重定向绕过闸门
 
 **主题**：修复权限分级的前缀匹配缺陷，该缺陷由审查模型主动报告。

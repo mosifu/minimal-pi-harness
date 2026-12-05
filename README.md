@@ -68,7 +68,7 @@ npm test
 npm run build
 ```
 
-当前 77 条测试，全部离线可跑：工具 17、Pi 适配 13、项目记忆 4、配置 5、百炼 provider 1、会话 8、增量与错误终态 9、Skills 8、MCP 8、元数据 4。
+当前 85 条测试，全部离线可跑：工具 17、Pi 适配 13、项目记忆 4、配置 5、百炼 provider 1、会话 8、增量与错误终态 9、Skills 8、MCP 8、元数据 4、压缩 8。
 `npm run test:coverage` 输出 V8 覆盖率（当前行 75.26% / 分支 54.98% / 函数 77.58%）。
 
 ## 安全边界
@@ -93,6 +93,7 @@ npm run build
 - `docs/Skills渐进披露.md`：技能发现、索引注入与按需加载机制。
 - `docs/测试用例.md`：8 条端到端用例与首轮实测结果。
 - `docs/MCP接入.md`：stdio 多服务器并行、四道故障隔离防线与工具注入。
+- `docs/自动压缩摘要.md`：LLM 摘要、降级路径与依赖倒置设计。
 
 ## 当前状态
 
@@ -102,7 +103,9 @@ npm run build
 
 已实现：MCP stdio 接入（多服务器并行、故障隔离、工具注入）。
 
-待实现：自动压缩摘要、全屏 TUI。
+已实现：自动压缩摘要（LLM 摘要 + 降级占位）。
+
+待实现：全屏 TUI。
 
 运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`、
 `@modelcontextprotocol/sdk`（MCP stdio 协议，官方 SDK 避免自研 JSON-RPC）。Node 22+。

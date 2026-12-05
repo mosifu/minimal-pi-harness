@@ -212,6 +212,37 @@ async function main(): Promise<number> {
     checkpoints,
     session: sessionManager,
     initialMessages,
+    compactAboveTokens: config.context?.compactAboveTokens,
+    keepRecentMessages: config.context?.keepRecentMessages,
+    // LLM 摘要复用当前模型与请求参数；失败由 compactMessages 降级为占位摘要。
+    summarizer: async (transcript: string) => {
+      const answer = await models.models.completeSimple(
+        model,
+        {
+          systemPrompt:
+            "Summarize the earlier conversation for continuity. Preserve decisions, file paths, " +
+            "tool outcomes and unresolved tasks. Be concise (under 300 words). Output only the summary.",
+          messages: [{ role: "user", content: transcript, timestamp: Date.now() }],
+        },
+        {
+          maxTokens: 512,
+          ...(config.timeoutMs !== undefined ? { timeoutMs: config.timeoutMs } : {}),
+          ...(config.maxRetries !== undefined ? { maxRetries: config.maxRetries } : {}),
+        },
+      );
+      const text = answer.content
+        .filter((part): part is { type: "text"; text: string } => part.type === "text")
+        .map((part) => part.text)
+        .join("");
+      if (answer.stopReason === "error") throw new Error(answer.errorMessage ?? "summary request failed");
+      return text;
+    },
+    onCompaction: (result) => {
+      const detail = result.llmGenerated
+        ? `LLM summary of ${result.dropped} messages`
+        : `placeholder summary of ${result.dropped} messages (${result.error ?? "LLM unavailable"})`;
+      process.stderr.write(`[compact] ${detail}\n`);
+    },
   });
 
   runtime.subscribe((event: AgentEvent) => render(event));
