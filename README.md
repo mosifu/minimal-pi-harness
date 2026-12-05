@@ -105,7 +105,7 @@ npm run build
 
 已实现：自动压缩摘要（LLM 摘要 + 降级占位）。
 
-待实现：全屏 TUI。
+当前规划范围内无待实现项（全屏 TUI 已从目标中移除）。
 
 运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`、
 `@modelcontextprotocol/sdk`（MCP stdio 协议，官方 SDK 避免自研 JSON-RPC）。Node 22+。

@@ -31,5 +31,5 @@
 项目记忆、Skills 渐进披露、MCP stdio 接入、JSONL 会话与恢复、真实模型接入、
 自动压缩摘要（LLM + 降级）。
 
-尚未实现：全屏 TUI。
+当前规划范围内无待实现项（全屏 TUI 已从目标中移除）。
 运行时依赖：Pi SDK、zod、MCP SDK；mock 模式无需 API key。

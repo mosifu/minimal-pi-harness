@@ -10,7 +10,7 @@
 | 范围 | 内容 |
 |---|---|
 | In Scope | 已实现功能的单元、集成、E2E 验证：七工具、权限闸门、Hooks/Plan/Checkpoint、项目记忆、会话、Skills、MCP、真实/ mock 模型、CLI 入口、流式事件 |
-| Out of Scope | 自动压缩摘要、全屏 TUI（TINY.md 声明尚未实现）；CI 流水线（仓库无 CI 配置）；浏览器/真机（CLI 项目） |
+| Out of Scope | 自动压缩摘要、全屏 TUI（TINY.md 声明尚未实现）；CI 流水线（仓库无 CI 配置）；浏览器/真机（CLI 项目）<br>注：此行为 R1 历史快照；自动压缩摘要后续已实现，全屏 TUI 已由用户决策移除。 |
 | Blocked Scope | 无（本次未遇授权门禁） |
 | Pending Scope | 无 |
 
