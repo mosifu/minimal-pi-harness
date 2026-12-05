@@ -15,7 +15,11 @@ import { PermissionManager } from "../permissions/manager.js";
 import { HookBus } from "../features/hooks.js";
 import { CheckpointStore } from "../features/checkpoint.js";
 import { compactMessages, type CompactionResult, type Summarizer } from "../features/compaction.js";
+import { mapPiEvent, type MapperState } from "./event-mapper.js";
 import type { AgentTool as PiAgentTool } from "@earendil-works/pi-agent-core";
+
+/** 向后兼容：事件映射的纯函数已移至 event-mapper.ts，此处重导出。 */
+export { textDelta, modelFailure, messageText } from "./event-mapper.js";
 
 /**
  * TinyCodeRuntime：把 Pi 的 Agent 循环接到 harness 策略上。
@@ -70,6 +74,13 @@ export class TinyCodeRuntime {
   private error?: TaggedError;
   private eventCount = 0;
   private subscribers: Array<(event: AgentEvent) => void> = [];
+  /** 本次 run 的 token 累计；由 assistant 消息的 message_end 事件写入。 */
+  private inputTokens = 0;
+  private outputTokens = 0;
+  /** 本次 run 实际执行的工具调用数。 */
+  private toolCalls = 0;
+  /** 本次 run 起始时刻，用于墙钟耗时。 */
+  private startedAt = 0;
 
   constructor(private readonly options: RuntimeOptions) {
     this.agent = new Agent({
@@ -118,6 +129,10 @@ export class TinyCodeRuntime {
     // 每轮增量以空文本为基准；不清零会让第 2 轮起 delta 错位或整段丢失。
     this.lastAssistantText = "";
     this.modelError = undefined;
+    this.inputTokens = 0;
+    this.outputTokens = 0;
+    this.toolCalls = 0;
+    this.startedAt = Date.now();
     this.emit({ type: "run_start" });
 
     try {
@@ -144,9 +159,9 @@ export class TinyCodeRuntime {
 
     this.emit({
       type: "usage_reported",
-      usage: { inputTokens: 0, outputTokens: 0 },
-      toolCalls: 0,
-      durationMs: 0,
+      usage: { inputTokens: this.inputTokens, outputTokens: this.outputTokens },
+      toolCalls: this.toolCalls,
+      durationMs: Date.now() - this.startedAt,
       model: this.options.model.id,
     });
     this.emit({
@@ -217,84 +232,33 @@ export class TinyCodeRuntime {
 
   /** 槽位 5：Pi 事件 → 产品级事件。原始 SDK 事件绝不外泄。 */
   private mapPiEvent(event: PiEvent): void {
-    switch (event.type) {
-      case "turn_start":
-        this.emit({ type: "turn_start", turn: 0 });
-        break;
-      case "message_start":
-        // 一条新 assistant 消息开始：增量基准归零。
-        // 不清零会让第 2 轮文本比第 1 轮短时 slice 出空串，回答整段消失。
-        this.lastAssistantText = "";
-        break;
-      case "message_update": {
-        const text = messageText(event.message);
-        if (text && text !== this.lastAssistantText) {
-          // 同一条消息：Pi 每次带累积文本，新文本以旧文本为前缀时只发增量。
-          // 不是前缀说明换了消息（message_start 未到达时兜底），整段发出。
-          const delta = textDelta(this.lastAssistantText, text);
-          if (delta.length > 0) {
-            this.emit({ type: "message_delta", turn: 0, delta });
-            this.lastAssistantText = text;
-          }
-        }
-        break;
+    if (event.type === "agent_end") {
+      if (this.status === "aborted") {
+        this.emit({ type: "run_end", status: "aborted", resultText: this.lastAssistantText, error: undefined });
       }
-      case "message_end": {
-        // 兜底：只在 assistant 消息上补发遗漏文本。
-        // 关键：toolResult 消息也有 text 块，不能当作模型回答发出来。
-        if ((event.message as { role?: string }).role !== "assistant") break;
-        // 捕获模型返回的错误终态，让最终状态与 notice 都能说明真正原因。
-        const failure = modelFailure(event.message);
-        if (failure) {
-          this.modelError = failure;
-          this.status = "failed";
-          this.error = { code: "runtime_error", message: failure, retryable: true };
-        }
-        const text = messageText(event.message);
-        if (text && text !== this.lastAssistantText) {
-          const delta = textDelta(this.lastAssistantText, text);
-          if (delta.length > 0) {
-            this.emit({ type: "message_delta", turn: 0, delta });
-            this.lastAssistantText = text;
-          }
-        }
-        this.emit({ type: "message_end", turn: 0, message: event.message as never });
-        break;
-      }
-      case "tool_execution_start":
-        this.emit({
-          type: "tool_start",
-          turn: 0,
-          toolCallId: event.toolCallId,
-          name: event.toolName,
-          args: (event.args ?? {}) as Record<string, unknown>,
-        });
-        break;
-      case "tool_execution_end": {
-        const content = Array.isArray(event.result?.content)
-          ? event.result.content.map((p: any) => (p.type === "text" ? p.text : "")).join("\n")
-          : String(event.result?.content ?? "");
-        this.emit({
-          type: "tool_end",
-          turn: 0,
-          toolCallId: event.toolCallId,
-          name: event.toolName,
-          result: { content: content || "(no output)", isError: event.isError },
-          durationMs: 0,
-        });
-        break;
-      }
-      case "turn_end":
-        this.emit({ type: "turn_end", turn: 0 });
-        break;
-      case "agent_end":
-        if (this.status === "aborted") {
-          this.emit({ type: "run_end", status: "aborted", resultText: this.lastAssistantText, error: undefined });
-        }
-        break;
-      default:
-        break;
+      return;
     }
+    const mapperState: MapperState = {
+      lastAssistantText: this.lastAssistantText,
+      inputTokens: this.inputTokens,
+      outputTokens: this.outputTokens,
+      toolCalls: this.toolCalls,
+      modelError: this.modelError,
+      status: this.status,
+    };
+    const bodies = mapPiEvent(event, mapperState);
+    // 把 mapper 的变更同步回 runtime 状态。
+    this.lastAssistantText = mapperState.lastAssistantText;
+    this.inputTokens = mapperState.inputTokens;
+    this.outputTokens = mapperState.outputTokens;
+    this.toolCalls = mapperState.toolCalls;
+    this.modelError = mapperState.modelError;
+    if (mapperState.status === "failed" && this.status !== "failed") {
+      this.status = "failed";
+      const detail = mapperState.modelError ?? "provider error";
+      this.error = { code: "runtime_error", message: detail, retryable: true };
+    }
+    for (const body of bodies) this.emit(body);
   }
 
   private emit(body: AgentEventBody): void {
@@ -308,41 +272,4 @@ export class TinyCodeRuntime {
       }
     }
   }
-}
-
-/**
- * 从累积文本中算出本次增量。
- *
- * @param previous 上一条 message_update 的累积文本。
- * @param current  本次 message_update 的累积文本。
- * @returns 需要 emit 的增量；空串表示没有新内容。
- *
- * 边界：新消息若不以旧文本为前缀（例如上一轮更长），整段返回而不是 slice 出空串。
- */
-export function textDelta(previous: string, current: string): string {
-  if (!current || current === previous) return "";
-  return current.startsWith(previous) ? current.slice(previous.length) : current;
-}
-
-/**
- * 从 assistant 消息中提取错误终态的原因。
- *
- * @returns 错误说明；正常消息返回 undefined。
- */
-export function modelFailure(message: AgentMessage): string | undefined {
-  if ((message as { stopReason?: string }).stopReason !== "error") return undefined;
-  const detail = (message as { errorMessage?: string }).errorMessage;
-  return detail && detail.length > 0 ? detail : "provider error";
-}
-
-/** 从 AgentMessage 中取出全部文本片段；非文本块（thinking / toolCall）忽略。 */
-export function messageText(message: AgentMessage): string {
-  const content = (message as { content?: unknown }).content;
-  if (!Array.isArray(content)) return "";
-  return content
-    .filter((part): part is { type: string; text: string } =>
-      Boolean(part && typeof part === "object" && (part as { type?: string }).type === "text"),
-    )
-    .map((part) => part.text)
-    .join("");
 }

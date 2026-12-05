@@ -272,6 +272,13 @@ function render(event: AgentEvent): void {
     case "notice":
       process.stderr.write(`[notice:${event.level}] ${event.message}\n`);
       break;
+    case "usage_reported":
+      // token 是真实模型返回值；mock 模式下为 0，属预期。
+      process.stderr.write(
+        `[usage] in=${event.usage.inputTokens} out=${event.usage.outputTokens} ` +
+        `tools=${event.toolCalls} ${event.durationMs}ms\n`,
+      );
+      break;
     case "run_end":
       process.stdout.write("\n");
       break;

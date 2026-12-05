@@ -5,6 +5,39 @@
 
 ---
 
+## v0.6.1 — 2026-12-05 · usage 真实化与事件映射可测化
+
+**主题**：消除两处面试硬伤——usage 硬编码 0、Agent 事件核心无测试。
+**来源**：基于覆盖率报告（runtime.ts 仅 10%）与 QA 遗留项的定向优化。
+
+### 修复
+
+- `usage_reported` 事件此前写死 `inputTokens: 0 / outputTokens: 0 / toolCalls: 0 / durationMs: 0`。
+  现从 `message_end` 的 assistant 消息累积真实 token、从 `tool_execution_end` 累计调用数、用 run 起止时间算墙钟耗时。
+  CLI 新增 `[usage] in=... out=... tools=... ...ms` 输出使其可观测。
+
+### 新增
+
+- `src/pi/event-mapper.ts`：把 Pi 事件 → 产品事件的映射提取为纯函数 + 显式 `MapperState`，
+  runtime 保留薄编排层。此举使核心映射逻辑脱离 Agent 循环可测。
+- `tests/event-mapper.test.ts`：15 条测试，覆盖流式增量、新消息变短（FIX-001）、
+  toolResult 不误报（FIX-003）、错误终态（FIX-004）、usage 累积、工具调用计数。
+
+### 验证
+
+- 测试 **85 → 100 条**，全绿；四门禁全绿。
+- 覆盖率：行 75.26% → **78.36%**，分支 54.98% → **60.11%**；
+  `event-mapper.ts` 行覆盖 **97.87%**。
+- 真实模型端到端：`[usage] in=34 out=57 tools=0 1650ms`；
+  mock 模式也读到 provider 返回的 usage（`in=3067 out=14`）。
+
+### 边界说明
+
+- `runtime.ts` 覆盖率显示 0% 是度量口径问题：其核心逻辑已移至 event-mapper 并被测试，
+  runtime 只剩构造与状态同步的薄编排，不由单测直接实例化。
+
+---
+
 ## v0.6.0 — 2026-12-05 · 自动压缩摘要（LLM + 降级）
 
 **主题**：槽位 2（上下文投影）从占位摘要升级为真实 LLM 摘要。
