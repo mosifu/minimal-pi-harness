@@ -4,6 +4,18 @@
 > 轮次 QA-2026-12-05-R1（初始 Audit Mode）→ **R2 Fix & Verify Mode**（用户授权后修复 BUG-001）。
 > R2 只改了包元数据与测试，未改 `src/` 业务代码。
 
+## R3 增补摘要（2026-12-05 17:23）
+
+| 项目 | 内容 |
+|---|---|
+| 触发 | 用户执行 BUG-001 修复后验证，模型在 V-06 中主动报告重定向绕过；用户授权按建议顺序修复 |
+| 修复对象 | 输出重定向绕过权限闸门（FIX-009） |
+| 修改文件 | `src/permissions/manager.ts`、`tests/pi-harness.test.ts`（新增 1 条回归） |
+| 修复前证据 | `EV-REDIRECT-BEFORE.txt`、`EV-REDIRECT-TEST-BEFORE.txt`（新测试失败） |
+| 验证 | 修复前 `expected 'safe' to be 'write'`；修复后专项 13/13、全量 **77/77**、四门禁全绿 |
+| QA-005 状态 | 保持 PASS（write 工具仍被拒），新增 bash 重定向场景已覆盖 |
+| 最终结论 | 维持 **PASS WITH RISKS**（剩余 R1 provider、R5 越界读；R6 重定向已关闭） |
+
 ## R2 增补摘要（2026-12-05 16:44）
 
 | 项目 | 内容 |
@@ -256,6 +268,7 @@ R2 修复后回归策略：先跑新增针对性测试（4/4），再跑原失�
 | R3 | 只读工具表为模块级可变状态（SK-03 发现，多工作区冲突） | 低（单实例 CLI 无影响） | 中 | 若做子代理/多 runtime 需实例化 | 接受（当前单实例） |
 | R4 | 技能加载产生大量 events（模型重复调用） | 中 | 低 | 观察 token 消耗；必要时在系统提示词加约束 | 接受 |
 | R5 | bash 白名单是路径守卫旁路（cat/head 可越界读） | 中 | 中 | 文档已声明"策略检查非 OS 沙箱" | 接受（已知边界） |
+| ~~R6~~ | ~~输出重定向绕过闸门（echo x > file）~~ | — | — | **R3 轮次已修复**（FIX-009）；`classifySegment()` 先查 `>` 再匹配 SAFE；新增回归测试 | 已关闭 |
 
 ## 14. 最终质量结论
 
@@ -306,6 +319,9 @@ R2 修复后回归策略：先跑新增针对性测试（4/4），再跑原失�
 | EV-026-AFTER | `test-artifacts/EV-026-AFTER.txt` | 修复后证据 | QA-026 | package.json 无残留 |
 | EV-FIX-GATE-* | `test-artifacts/EV-FIX-GATE-*.txt` | 修复后门禁 | FIX-008 | 四门禁全 0，76/76 通过 |
 | EV-FIX-MCP | `test-artifacts/EV-FIX-MCP.txt` | CLI 冒烟 | FIX-008 | `--mcp` 1/1 connected |
+| EV-REDIRECT-BEFORE | `test-artifacts/EV-REDIRECT-BEFORE.txt` | 修复前证据 | FIX-009 | 重定向命令被判 safe |
+| EV-REDIRECT-TEST-BEFORE | `test-artifacts/EV-REDIRECT-TEST-BEFORE.txt` | 修复前测试 | FIX-009 | 新测试失败，断言有效 |
+| EV-REDIRECT-TEST-AFTER | `test-artifacts/EV-REDIRECT-TEST-AFTER.txt` | 修复后回归 | FIX-009 | 13/13 通过 |
 
 ## 17. 微信小程序专项
 

@@ -9,6 +9,15 @@ import { isReadOnlyTool } from "../pi/adapter.js";
 export type Risk = "safe" | "write" | "destructive";
 
 const SAFE = /^(git (status|log|diff|show|branch)|ls|cat|head|tail|wc|pwd|echo|grep|find|node --version|npm test|npm run (test|build|typecheck|lint)|pytest|python -m pytest)\b/i;
+/**
+ * 输出重定向会把只读动词变成写操作。
+ *
+ * SAFE 只匹配命令开头的动词，`echo x > file` 曾因此被判 safe，
+ * 在 headless 下直接放行——这是一条绕过非只读闸门的写入路径。
+ * 采取保守策略：段内出现 `>` 一律降级为 write，包括引号中的 `>`（宁可误拒，不可漏放）。
+ * 输入重定向 `<` 不写文件，不在拦截范围。
+ */
+const OUTPUT_REDIRECT = />/;
 const DESTRUCTIVE = [
   /(^|\s)rm\s+(-[a-z]*[rf][a-z]*\s+)+\//i,
   /(^|\s)rm\s+-rf\s+(\/|~|\*)/i,
@@ -38,6 +47,8 @@ export function classify(command: string): Risk {
 
 function classifySegment(segment: string): Risk {
   if (DESTRUCTIVE.some((re) => re.test(segment))) return "destructive";
+  // 重定向检查必须在 SAFE 动词匹配之前，否则 echo/cat 带 > 会被误判为只读。
+  if (OUTPUT_REDIRECT.test(segment)) return "write";
   if (SAFE.test(segment)) return "safe";
   return "write";
 }

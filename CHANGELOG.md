@@ -5,6 +5,30 @@
 
 ---
 
+## v0.5.2 — 2026-12-05 · 安全修复：输出重定向绕过闸门
+
+**主题**：修复权限分级的前缀匹配缺陷，该缺陷由审查模型主动报告。
+**修复记录**：`docs/修复文档.md` FIX-009
+
+### 修复
+
+- `echo x > file`、`cat a >> b` 等输出重定向命令曾被 `SAFE` 正则误判为 `safe`，
+  在 headless 下绕过非只读闸门直接写入。
+  `classifySegment()` 现把重定向检查放在 SAFE 动词匹配之前，段内出现 `>` 一律 `write`。
+
+### 变更
+
+- `tests/pi-harness.test.ts` 新增 1 条回归（7 断言），覆盖 `>`、`>>`、
+  管道分段与复合命令。测试总数 **76 → 77**。
+
+### 验证
+
+- 修复前新测试失败（`expected 'safe' to be 'write'`），证明断言有效；
+  修复后 13/13 通过，全量 77/77，四门禁全绿。
+- 证据：`test-artifacts/EV-REDIRECT-BEFORE.txt`、`EV-REDIRECT-TEST-BEFORE.txt`、`EV-REDIRECT-TEST-AFTER.txt`。
+
+---
+
 ## v0.5.1 — 2026-12-05 · QA 修复：包元数据身份同步
 
 **主题**：系统化 QA 测试（QA-2026-12-05-R1）发现并修复唯一 P2 缺陷。

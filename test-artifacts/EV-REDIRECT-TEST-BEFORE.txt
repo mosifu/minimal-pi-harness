@@ -1,0 +1,9 @@
+=== 修复前：新增回归测试应当失败 ===
+命令：npx vitest run tests/pi-harness.test.ts（新增"输出重定向把只读动词降级为写入"用例，代码未修）
+
+AssertionError: expected 'safe' to be 'write'
+Expected: "write"
+Received: "safe"
+tests/pi-harness.test.ts:23
+
+结论：测试成功捕获缺陷，非弱断言。

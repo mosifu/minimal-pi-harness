@@ -95,11 +95,11 @@
 
 | 项目 | 状态 |
 |---|---|
-| 当前阶段 | R2 Fix & Verify Mode 完成（用户授权后修复 BUG-001） |
+| 当前阶段 | R3 Fix & Verify Mode 完成（修复重定向绕过闸门 FIX-009） |
 | 已完成阶段 | Phase 0–10 全部执行；R2 修复+回归完成 |
 | 已完成产物 | `QA_PROJECT_CONTEXT.md`、`TEST_SELF_CHECK.md`、`test-artifacts/TEST_PLAN.md` + 证据文件（含 R2 新证据） |
-| 修复记录 | `docs/修复文档.md` FIX-008（BUG-001） |
-| 工作区 | 改 `package.json`/`package-lock.json`，新增 `tests/metadata.test.ts`，业务源码 `src/` 零改动 |
+| 修复记录 | `docs/修复文档.md` FIX-008（BUG-001）、FIX-009（重定向绕过） |
+| 工作区 | R2 改包元数据；R3 改 `src/permissions/manager.ts` + 测试 |
 | 最终结论 | PASS WITH RISKS |
-| 未解决项 | QA-008 FLAKY（外部 provider）；代码覆盖率未测 |
-| 下一步 | provider 恢复后重跑 QA-008；或按需补测覆盖率 |
+| 未解决项 | QA-008 FLAKY（外部 provider）；代码覆盖率未测；R5 越界读（已知边界） |
+| 下一步 | 按建议顺序：①已修重定向 ②补覆盖率 ③评估自动压缩摘要 |

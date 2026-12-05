@@ -1,0 +1,27 @@
+=== 修复前证据：重定向旁路 ===
+const SAFE = /^(git (status|log|diff|show|branch)|ls|cat|head|tail|wc|pwd|echo|grep|find|node --version|npm test|npm run (test|build|typecheck|lint)|pytest|python -m pytest)\b/i;
+export function classify(command: string): Risk {
+  // “下载后直接执行”是绕过分段的典型手法，必须在按 | 拆分之前拦住。
+  if (/\b(curl|wget)\b.*\|\s*(sh|bash)\b/i.test(command)) return "destructive";
+  const segments = command.split(/&&|;|\|/).map((s) => s.trim()).filter(Boolean);
+  let risk: Risk = "safe";
+  for (const segment of segments) {
+    const current = classifySegment(segment);
+    if (current === "destructive") return "destructive";
+    if (current === "write") risk = "write";
+  }
+  return risk;
+}
+
+function classifySegment(segment: string): Risk {
+  if (DESTRUCTIVE.some((re) => re.test(segment))) return "destructive";
+  if (SAFE.test(segment)) return "safe";
+  return "write";
+}
+
+=== 实测分类（tsx 验证）===
+safe         echo hello
+safe         echo hello > docs/probe-redirect.txt
+safe         cat a > b
+safe         cat a >> b
+write        sed -n 1,10p file
