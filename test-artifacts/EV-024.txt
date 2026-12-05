@@ -1,0 +1,5 @@
+﻿● echo {"text":"hello-mcp"}
+  ✓ echo:hello-mcp
+调用 `echo` 工具并传入 `hello-mcp` 后，返回的是：
+echo:hello-mcp
+也就是说，MCP 服务端（`test-mcp`）在收到的文本前面加了 `echo:` 前缀。

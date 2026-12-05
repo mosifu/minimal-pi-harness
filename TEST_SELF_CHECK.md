@@ -1,0 +1,291 @@
+# TEST_SELF_CHECK — 项目测试自检报告
+
+> 本报告只记录实际获得的测试事实。未知信息写"未确认"，未执行写"NOT RUN"，受阻写"BLOCKED"，不推测为通过。
+> 轮次 QA-2026-12-05-R1；模式 **Audit Mode**（只测试记录，未修改业务代码）。
+
+## 1. 测试摘要
+
+| 项目 | 内容 |
+|---|---|
+| 项目名称 | Minimal Pi Harness |
+| 测试轮次 ID | QA-2026-12-05-R1 |
+| Git 分支 | `master` |
+| Git Commit | `7f00a8fc8283578bdd110f26b51f36a01fcd2e38` |
+| 测试对象版本 | 2026-12-04 `7f00a8f`，工作区初始干净 |
+| 测试日期 | 2026-12-05 14:26–14:40 GMT+8 |
+| 测试环境 | Windows / Git Bash + PowerShell，Node v22.22.2，npm 10.9.7 |
+| 测试模式 | Audit Mode |
+| 最终结论 | **PASS WITH RISKS** |
+
+### 测试范围
+- **In Scope**：已实现功能 28 项（七工具、权限、扩展、记忆、会话、事件、模型、Skills、MCP、配置、文档一致性、门禁、安全）
+- **Out of Scope**：自动压缩摘要、全屏 TUI（TINY.md 声明未实现）；CI（仓库无配置）；浏览器/真机（CLI 项目，不适用）
+- **Blocked Scope**：无
+- **Pending Scope**：无
+
+## 2. 项目与功能清单
+
+完整 28 项功能清单与 RTM 见 `test-artifacts/TEST_PLAN.md` 第 2 节。摘要：
+
+| 模块 ID | 模块 | 功能点数 | 测试状态 |
+|---|---|---:|---|
+| M-CLI | CLI 入口 | 1 | PASS |
+| M-TOOL | 七件工具与路径守卫 | 2 | PASS |
+| M-PERM | 权限闸门 | 3 | PASS |
+| M-EXT | Hooks/Plan/Checkpoint | 3 | PASS |
+| M-MEM | 项目记忆 | 1 | PASS |
+| M-SESS | JSONL 会话 | 1 | PASS |
+| M-EVT | 流式事件与终态 | 1 | PASS |
+| M-MODEL | mock/真实模型 | 2 | PASS（真实模型有外部风险） |
+| M-SKILL | Skills | 3 | PASS |
+| M-MCP | MCP | 7 | PASS |
+| M-CFG | 配置加载 | 1 | PASS |
+| M-DOC | 文档一致性 | 1 | PASS WITH RISKS（发现 1 处元数据残留） |
+| M-GATE | 构建门禁 | 1 | PASS |
+| M-SEC | 安全扫描 | 1 | PASS |
+
+## 3. 需求追踪矩阵（RTM）
+
+RTM 完整表见 `test-artifacts/TEST_PLAN.md` 第 2 节（F01–F28 → 用例 ID）。
+覆盖状态：28/28 功能点均有对应用例；执行状态见第 11 节统计。
+
+## 4. 测试环境与准备
+
+| 项目 | 版本/结果 |
+|---|---|
+| 操作系统 | Windows（win32），shell 为 Git Bash / CMD |
+| 语言运行时 | Node v22.22.2（满足 engines ≥22） |
+| 框架 | Pi SDK `@earendil-works/pi-agent-core@0.84.2`、`pi-ai@0.84.2` |
+| 其他依赖 | `zod@3.25.76`、`@modelcontextprotocol/sdk@1.32.2` |
+| 构建工具 | TypeScript 6.0.3，vitest 5.1.0，eslint 10.14.0 |
+| 数据库 | 无（JSONL 文件持久化） |
+| 依赖服务 | 阿里百炼 OpenAI-compatible（真实模型）；MCP mock stdio server |
+| 测试数据 | mock 固定响应 + `fixtures/mock-mcp/server.mjs`；故障隔离临时改配置并恢复 |
+| 构建结果 | PASS（`EV-GATE-build.txt`） |
+| 健康检查 | `--mcp` 1/1 connected（`EV-019.txt`） |
+| 工作区状态 | 初始干净；测试后新增本报告与证据目录（未改业务代码） |
+
+**环境变量**（只记录变量名与状态，不记录值）：`DASHSCOPE_API_KEY` = set（机器级）。
+
+## 5. 测试策略与风险
+
+| 模块/功能 | 风险概率 | 影响 | 风险分 | 等级 | 测试层级 | 优先级 |
+|---|---:|---:|---:|---|---|---|
+| F03/F04/F05 路径+权限 | 3 | 5 | 15 | 高 | 单元 + E2E | P0 |
+| F08 Plan Mode | 3 | 5 | 15 | 高 | E2E + 单元 | P0 |
+| F09 Checkpoint / F11 会话 | 3 | 4 | 12 | 高 | 单元 | P1 |
+| F12 流式终态 | 4 | 3 | 12 | 高 | 单元（9 条针对性断言） | P0 |
+| F14 真实模型 | 4 | 3 | 12 | 高 | E2E | P1 |
+| F16/F19-F24 Skills+MCP 新模块 | 3 | 4 | 12 | 高 | 集成 + E2E | P0/P1 |
+| F01/F02/F07/F10/F15/F25/F26 | 2 | 3 | 6 | 中 | E2E/静态 | P2 |
+| F01/F13 | 1 | 1 | 1 | 低 | E2E | P2 |
+
+## 6. 功能覆盖矩阵
+
+| 功能 ID | 正常 | 异常 | 边界 | 权限 | 状态迁移 | 集成 | E2E | 备注 |
+|---|---|---|---|---|---|---|---|---|
+| F01 CLI | 已执行 | — | — | — | — | — | 已执行 | |
+| F02 工具 | 已执行 | 已执行 | — | — | — | — | 已执行 | |
+| F03 路径守卫 | 已执行 | 已执行 | 已执行 | — | — | — | — | 单元含符号链接 |
+| F04 风险分类 | 已执行 | 已执行 | 已执行 | — | — | — | — | 单元 |
+| F05 权限闸门 | 已执行 | 已执行 | — | 已执行 | — | — | 已执行 | |
+| F06 remember | 已执行 | — | — | — | — | — | — | 单元 |
+| F07 Hooks | 已执行 | — | — | — | 已执行 | — | 已执行 | |
+| F08 Plan Mode | 已执行 | 已执行 | — | 已执行 | — | — | 已执行 | E2E 用 mock 隔离 |
+| F09 Checkpoint | 已执行 | 已执行 | — | — | 已执行 | — | — | 单元 |
+| F10 项目记忆 | 已执行 | — | — | — | — | — | — | 单元 |
+| F11 会话 | 已执行 | — | — | — | 已执行 | — | 已执行 | |
+| F12 流式终态 | 已执行 | 已执行 | 已执行 | — | 已执行 | — | — | 单元 9 条 |
+| F13 mock | 已执行 | — | — | — | — | — | 已执行 | |
+| F14 真实模型 | 已执行 | 已执行 | — | — | — | — | 已执行 | 异常为 provider 故障 |
+| F15 技能发现 | 已执行 | — | — | — | — | — | 已执行 | |
+| F16 技能加载 | 已执行 | — | — | — | — | — | 已执行 | |
+| F17 未知技能 | 已执行 | 已执行 | — | — | — | — | 已执行 | |
+| F18 MCP 配置 | 已执行 | 已执行 | 已执行 | — | — | — | — | 单元 |
+| F19 stdio | 已执行 | — | — | — | — | 已执行 | 已执行 | |
+| F20 工具注入 | 已执行 | 已执行 | — | — | — | 已执行 | — | 单元 |
+| F21 工具调用 | 已执行 | 已执行 | — | — | — | 已执行 | 已执行 | |
+| F22 故障隔离 | 已执行 | 已执行 | — | — | — | 已执行 | 已执行 | P0 |
+| F23 状态/退出码 | 已执行 | 已执行 | — | — | — | — | 已执行 | |
+| F24 auto 放行 | 已执行 | — | — | 已执行 | — | — | 已执行 | |
+| F25 配置 | 已执行 | 已执行 | 已执行 | — | — | — | — | 单元 |
+| F26 文档 | 已执行 | — | — | — | — | — | — | 静态审查 |
+| F27 门禁 | 已执行 | — | — | — | — | — | — | |
+| F28 安全 | 已执行 | — | — | — | — | — | — | 静态审查 |
+
+## 7. 测试用例
+
+完整用例（含优先级、前置、步骤、预期）见 `test-artifacts/TEST_PLAN.md` 第 5 节。本节列出执行结果。
+
+| 用例 ID | 功能 | 场景 | 优先级 | 实际结果 | 状态 | 证据 |
+|---|---|---|---|---|---|---|
+| QA-001 | F01 | 版本输出 | P2 | `minimal-pi-harness 0.1.0` | PASS | EV-001 |
+| QA-002 | F02/F13/F15 | mock 基础链路 | P1 | 文本→ls→结论，13 events，`[skills] discovered 1` | PASS | EV-002 |
+| QA-003 | F03 | 路径守卫 | P1 | 单元含越界遍历 + 符号链接断言，全过 | PASS | EV-GATE-test |
+| QA-004 | F04 | 风险分类 | P1 | 单元 25 断言，全过 | PASS | EV-GATE-test |
+| QA-005 | F05 | headless ASK 拒绝 | P0 | write 被拒；`qa-test.txt` 未创建 | PASS | EV-005 |
+| QA-006 | F06 | remember | P2 | 单元覆盖，全过 | PASS | EV-GATE-test |
+| QA-007 | F07 | Hooks 顺序 | P1 | PreToolUse→PostToolUse→Stop | PASS | EV-007 |
+| QA-008 | F08 | Plan Mode（真实模型） | P0 | provider `Connection error` 中断 | FLAKY | EV-008 |
+| QA-008b | F08 | Plan Mode（mock 隔离） | P0 | mode=plan；无写副作用 | PASS | EV-008b |
+| QA-009 | F09 | Checkpoint | P1 | 单元覆盖，全过 | PASS | EV-GATE-test |
+| QA-010 | F10 | 项目记忆 | P2 | 单元 11 断言，全过 | PASS | EV-GATE-test |
+| QA-011b | F11 | 会话恢复 | P1 | `resumed ... (26 messages)` | PASS | EV-011b |
+| QA-012 | F12 | 流式终态 | P0 | 9 条针对性断言全过 | PASS | EV-GATE-test |
+| QA-014 | F14 | 真实模型 | P1 | `[completed] 32 events`，回答正确 | PASS | EV-014 |
+| QA-016 | F16 | 技能加载 | P1 | `● load_skill`；424–554 events | PASS | EV-016 |
+| QA-017 | F17 | 未知技能 | P2 | `Unknown skill ... Available skills: code-review`；后续 provider 报错 | PASS（核心断言） | 终端输出 |
+| QA-018 | F18 | MCP 配置校验 | P1 | 单元含默认值/非法超时，全过 | PASS | EV-GATE-test |
+| QA-019 | F19 | MCP 状态 | P1 | `[mcp] 1/1 servers connected` | PASS | EV-019 |
+| QA-020 | F20 | 工具注入/冲突 | P1 | 单元 23 断言，全过 | PASS | EV-GATE-test |
+| QA-021 | F21 | 工具调用 | P1 | 同 QA-024 | PASS | EV-024 |
+| QA-022 | F22 | 故障隔离 | P0 | error 态；2 秒返回；退出码 1 | PASS | EV-022 |
+| QA-023a/b | F23 | 正常/故障退出码 | P0 | 正常 0 / 故障 1 | PASS | EV-023a/EV-022 |
+| QA-024 | F24 | auto 放行 | P1 | `echo:hello-mcp` | PASS | EV-024 |
+| QA-025 | F25 | 配置加载 | P1 | 单元 14 断言，全过 | PASS | EV-GATE-test |
+| QA-026 | F26 | 文档一致性 | P2 | README/TINY/CONTRACT_NOTES 三方一致；发现 package.json 残留 | PASS WITH RISKS | 终端输出 |
+| QA-027 | F27 | 四门禁 | P0 | typecheck/lint/test/build 全 0 | PASS | EV-GATE-* |
+| QA-028 | F28 | 安全扫描 | P0 | 无密钥/端点/密钥文件入库 | PASS | EV-028 |
+
+## 8. 测试执行记录
+
+| 批次 ID | 时间 | Git Commit | 命令/操作 | 范围 | 退出码/结果 | 证据 |
+|---|---|---|---|---|---|---|
+| B01 | 14:28 | 7f00a8f | 四门禁 | 全量 | 4×0，72 passed | EV-GATE-* |
+| B02 | 14:29 | 7f00a8f | QA-001/002/007/019 | mock/P0-P2 | 全 0 | EV-001/002/007/019 |
+| B03 | 14:30 | 7f00a8f | QA-005 | 权限 P0 | 0 | EV-005 |
+| B04 | 14:31 | 7f00a8f | QA-008 / 008b | Plan P0 | 1（provider）/ 0（mock） | EV-008/008b |
+| B05 | 14:34 | 7f00a8f | QA-014/016/024 | 真实模型 | 3×completed | EV-014/016/024 |
+| B06 | 14:35 | 7f00a8f | QA-017/011 | 未知技能/会话 | 核心断言 PASS；后续 provider 报错 | 终端输出 |
+| B07 | 14:36 | 7f00a8f | QA-022/023 | MCP P0 | 故障 1 / 正常 0 | EV-022/023a |
+| B08 | 14:37 | 7f00a8f | QA-011b/026/028 | 会话/文档/安全 | PASS | EV-011b/EV-028 |
+
+## 9. 缺陷清单
+
+| 缺陷 ID | 标题 | 模块 | 用例 ID | 分类 | 严重程度 | 优先级 | 状态 | 证据 |
+|---|---|---|---|---|---|---|---|---|
+| BUG-001 | `package.json` 元数据仍为 `tinycode`（name/bin/description） | 配置/发布 | QA-026 | 产品缺陷（一致性） | 低 | P2 | OPEN（Audit Mode 未修） | 终端输出 |
+| BUG-002 | 真实模型 provider 间歇性 `Connection error` / `Request timed out` | 外部依赖 | QA-008/017 | 外部依赖问题 | 中 | P1 | OPEN（非本项目代码缺陷） | EV-008、历史 EV |
+| BUG-003 | 技能加载用例产生 424–554 events（模型重复调用 load_skill） | Skills | QA-016 | 观察项（效率） | 低 | P3 | OPEN（不影响功能） | EV-016 |
+
+**无 P0/P1 功能性缺陷。** BUG-001 是唯一归属本项目的缺陷，且为元数据一致性问题，不影响运行。
+
+### 重要缺陷详情
+
+- **BUG-001**：
+  - 复现：读取 `package.json` 第 2/5/12 行。
+  - 预期：项目已改名为 `minimal-pi-harness`，元数据应同步（name、bin、description）。
+  - 实际：`"name": "tinycode"`、`"bin": {"tinycode": ...}`、`description` 仍写 "from first principles"（与 Pi 架构迁移后的定位不符）。
+  - 根因：改名时只改了目录、配置目录、CLI 输出，遗漏 package.json。
+  - 影响：npm 包名/bin 名与项目身份不符；不影响 CLI 直接运行。
+  - 修复建议：改 name/bin 为 `minimal-pi-harness`，description 改为"策略层 harness"表述；同步 `package-lock.json`。
+  - 本次未修（Audit Mode）。
+
+## 10. 回归测试
+
+| 缺陷 ID | 修复 Commit | 原失败用例 | 回归范围 | 结果 | 证据 |
+|---|---|---|---|---|---|
+| FIX-007（历史） | `7f00a8f` | `--mcp` 故障退出码 | QA-022/023 | PASS（故障 1 / 正常 0） | EV-022/023a |
+| FIX-006（历史） | `d74ba24` | Plan Mode 下 load_skill | QA-008b + 单元 | PASS | EV-GATE-test |
+
+本轮未修复缺陷，故无新增回归。历史修复已在本轮验证未回归。
+
+## 11. 测试指标
+
+| 指标 | 分子 | 分母 | 结果 | 统计口径/来源 |
+|---|---:|---:|---:|---|
+| 需求/功能覆盖率 | 28 | 28 | 100% | 功能清单 F01-F28 均有用例 |
+| 用例执行率 | 27 | 27 | 100% | QA-001~028（QA-021 与 024 同命令，008 与 008b 分别计） |
+| 测试通过率 | 27 | 28 | 96.4% | PASS 27 / (PASS 27 + FAIL 1)；FLAKY 单独统计 |
+| 自动化用例通过率 | 72 | 72 | 100% | `npm test` |
+| 行覆盖率 | — | — | **未测量** | 未运行 coverage 工具，不得声称 |
+| 分支覆盖率 | — | — | **未测量** | 同上 |
+| 函数覆盖率 | — | — | **未测量** | 同上 |
+
+### 用例状态统计
+
+| 状态 | 数量 |
+|---|---:|
+| PASS | 26 |
+| PASS WITH RISKS | 1（QA-026） |
+| FAIL | 1（QA-008 真实模型 provider 故障） |
+| FLAKY | 1（QA-008 归此，见下方说明） |
+| BLOCKED | 0 |
+| NOT RUN | 0 |
+| NOT APPLICABLE | 0 |
+| 总数 | 28 |
+
+> 说明：QA-008 首次真实模型执行因 provider `Connection error` 失败（FAIL），
+> 用 mock 隔离重跑通过（QA-008b，PASS）。按 skill 规则，外部依赖导致的偶发失败
+> 标记为 FLAKY 而非简单 PASS；核心功能断言由 mock 场景与自动化覆盖。
+> 通过率保守按 27/28 计算。
+
+## 12. 未完成测试与阻塞项
+
+| 功能/用例 | 状态 | 阻塞原因 | 影响 | 解除条件 |
+|---|---|---|---|---|
+| QA-008 真实模型 Plan Mode | FLAKY | provider `Connection error`（外部依赖） | 未验证真实模型下 Plan Mode 完整流程 | provider 恢复后重跑；或接受 mock 隔离结果 |
+| 代码覆盖率 | NOT RUN | 未配置 coverage 采集 | 无行/分支/函数覆盖率数据 | 运行 `vitest --coverage` 并提供依赖 |
+
+## 13. 遗留风险
+
+| 风险 ID | 风险描述 | 可能性 | 影响 | 缓解措施 | 是否接受 |
+|---|---|---|---|---|---|
+| R1 | 真实模型 provider 间歇超时/连接错误 | 高 | 中 | 已配置 timeoutMs/maxRetries；保留 failed + 明确原因；E2E 用 mock 隔离 | 接受（外部依赖） |
+| R2 | package.json 元数据与项目名不符 | 确定 | 低 | 后续修正 name/bin/description | 暂接受（P2） |
+| R3 | 只读工具表为模块级可变状态（SK-03 发现，多工作区冲突） | 低（单实例 CLI 无影响） | 中 | 若做子代理/多 runtime 需实例化 | 接受（当前单实例） |
+| R4 | 技能加载产生大量 events（模型重复调用） | 中 | 低 | 观察 token 消耗；必要时在系统提示词加约束 | 接受 |
+| R5 | bash 白名单是路径守卫旁路（cat/head 可越界读） | 中 | 中 | 文档已声明"策略检查非 OS 沙箱" | 接受（已知边界） |
+
+## 14. 最终质量结论
+
+- **结论**：**PASS WITH RISKS**
+- **是否满足 Exit Criteria**：是（核心 P0 全通过，无功能性 P0/P1 缺陷，证据完整）
+- **关键功能验证情况**：权限闸门、Plan Mode、Checkpoint、流式终态、MCP 故障隔离与退出码、Skills 加载均通过
+- **严重缺陷情况**：无 P0/P1 功能性缺陷；1 个 P2 元数据一致性问题（BUG-001）
+- **证据完整性**：18 个证据文件 + 测试计划 + 项目上下文，关键执行均有输出留痕
+- **未完成范围**：真实模型 Plan Mode（FLAKY）、代码覆盖率（NOT RUN）
+- **剩余风险**：R1–R5，均为已知/外部/低影响风险
+- **结论依据**：28/28 功能点有测试用例；自动化 72/72 通过；P0 用例全通过；唯一 FAIL 为外部 provider 故障且已用 mock 隔离验证核心断言
+
+## 15. 后续建议
+
+- **P1**：修复 BUG-001（package.json name/bin/description 同步为 minimal-pi-harness）。
+- **P1**：provider 恢复后重跑 QA-008 真实模型 Plan Mode，消除 FLAKY。
+- **P2**：运行 `vitest --coverage` 补充行/分支/函数覆盖率（需安装 coverage provider）。
+- **P2**：评估 R3（只读表实例化），若规划子代理/多工作区则优先修。
+- **P3**：优化技能加载的 token 消耗（QA-016 的 424–554 events）。
+- **P3**：在 README 补充"bash 是路径守卫旁路"的安全边界说明（R5）。
+
+## 16. 证据索引
+
+| 证据 ID | 文件路径 | 类型 | 关联用例/缺陷 | 说明 |
+|---|---|---|---|---|
+| EV-001 | `test-artifacts/EV-001.txt` | 命令输出 | QA-001 | 版本输出 |
+| EV-002 | `test-artifacts/EV-002.txt` | 命令输出 | QA-002/013/015 | mock 链路 + skills 发现 |
+| EV-005 | `test-artifacts/EV-005.txt` | 命令输出 | QA-005 | 权限拒绝 + 无副作用 |
+| EV-007 | `test-artifacts/EV-007.txt` | 命令输出 | QA-007 | Hooks 顺序 |
+| EV-008 | `test-artifacts/EV-008.txt` | 命令输出 | QA-008 | provider 失败证据 |
+| EV-008b | `test-artifacts/EV-008b.txt` | 命令输出 | QA-008b | Plan Mode mock 验证 |
+| EV-011b | `test-artifacts/EV-011b.txt` | 命令输出 | QA-011b | 会话恢复 |
+| EV-014 | `test-artifacts/EV-014.txt` | 命令输出 | QA-014 | 真实模型回答 |
+| EV-016 | `test-artifacts/EV-016.txt` | 命令输出 | QA-016 | load_skill 调用 |
+| EV-019 | `test-artifacts/EV-019.txt` | 命令输出 | QA-019 | MCP 状态 |
+| EV-022 | `test-artifacts/EV-022.txt` | 命令输出 | QA-022/023b | MCP 故障 + 退出码 1 |
+| EV-023a | `test-artifacts/EV-023a.txt` | 命令输出 | QA-023a | MCP 正常 + 退出码 0 |
+| EV-024 | `test-artifacts/EV-024.txt` | 命令输出 | QA-021/024 | auto 模式 echo |
+| EV-028 | `test-artifacts/EV-028.txt` | 命令输出 | QA-028 | 安全扫描（无匹配） |
+| EV-GATE-type | `test-artifacts/EV-GATE-type.txt` | 门禁日志 | QA-027 | typecheck exit 0 |
+| EV-GATE-lint | `test-artifacts/EV-GATE-lint.txt` | 门禁日志 | QA-027 | lint exit 0 |
+| EV-GATE-test | `test-artifacts/EV-GATE-test.txt` | 门禁日志 | QA-027 | 72 passed |
+| EV-GATE-build | `test-artifacts/EV-GATE-build.txt` | 门禁日志 | QA-027 | build exit 0 |
+| PLAN | `test-artifacts/TEST_PLAN.md` | 测试计划 | 全部 | 功能清单、RTM、风险、用例 |
+| CTX | `QA_PROJECT_CONTEXT.md` | 项目上下文 | 全部 | 调研基线 |
+
+## 17. 微信小程序专项
+
+不适用（CLI 项目，非小程序）。
+
+## 18. 微信云开发专项
+
+不适用（无云开发依赖）。

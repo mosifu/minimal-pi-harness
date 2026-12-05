@@ -1,0 +1,2 @@
+﻿这个项目是一个用于**学习与求职展示的终端编码智能体骨架**：Agent 循环、流式解析、工具调度交给 Pi SDK，本项目自己实现策略层（七个工具与路径守卫、四站权限闸门、Hooks、Checkpoint、项目记忆、Skills 渐进披露、MCP 接入、JSONL 会话恢复）。
+[completed] 24 product events
