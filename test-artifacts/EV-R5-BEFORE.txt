@@ -1,0 +1,10 @@
+=== R5 修复前证据：bash SAFE 白名单是路径守卫旁路 ===
+命令：cat ../../etc/passwd、head ../../etc/passwd、grep x ../../etc/passwd
+
+PermissionManager.check("bash", {command}, false) 在 risk=safe 时直接 allow，
+不校验命令中的路径参数是否在工作区内。
+
+七件工具（read/grep/find/ls）走 resolveWorkspacePath 守卫，bash 不走——
+同一路径用 read 工具读会被拒，用 bash cat 则放行。
+
+同时：DESTRUCTIVE 之后的 SAFE 正则只检查动词前缀，不解析参数。

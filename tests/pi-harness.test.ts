@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
-import { classify, PermissionManager } from "../src/permissions/manager.js";
+import { classify, findOutsidePath, PermissionManager } from "../src/permissions/manager.js";
 import { HookBus, type HookName } from "../src/features/hooks.js";
 import { CheckpointStore } from "../src/features/checkpoint.js";
 import { createPiTools, isReadOnlyTool } from "../src/pi/adapter.js";
@@ -46,6 +46,34 @@ describe("权限四站闸门", () => {
   it("headless 下 ASK 默认拒绝", () => {
     const manager = new PermissionManager(root, "ask");
     expect(manager.check("bash", { command: "npm install" }, false).action).toBe("deny");
+  });
+
+  it("bash SAFE 命令的路径参数必须过工作区守卫（R5 回归）", () => {
+    const manager = new PermissionManager(root, "ask");
+    // 越界的只读动词必须拒绝，与 read/grep/find/ls 工具行为一致。
+    for (const cmd of [
+      "cat ../../etc/passwd",
+      "head ../../etc/passwd",
+      "tail ../../etc/passwd",
+      "grep root ../../etc/passwd",
+      "wc -l ../../etc/passwd",
+      "ls ../../etc",
+    ]) {
+      expect(manager.check("bash", { command: cmd }, false).action, cmd).toBe("deny");
+    }
+    // 工作区内的相对路径与纯命令不受影响。
+    for (const cmd of ["cat README.md", "git status", "npm test", "pwd", "echo hello"]) {
+      expect(manager.check("bash", { command: cmd }, false).action, cmd).toBe("allow");
+    }
+  });
+
+  it("绝对路径越界同样被拒绝，选项值不被误判为路径", () => {
+    const outside = path.join(os.tmpdir(), "outside-secret.txt");
+    expect(findOutsidePath(`cat ${outside}`, root)).toContain("path outside project directory");
+    // -n 5 的 5 是选项值，不应作为路径校验。
+    expect(findOutsidePath("head -n 5 README.md", root)).toBeUndefined();
+    // 含 shell 变量的参数保守跳过，不在权限层误拒。
+    expect(findOutsidePath("cat $HOME/file", root)).toBeUndefined();
   });
 
   it("plan 模式拒绝所有写工具", () => {

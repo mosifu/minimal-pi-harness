@@ -1,4 +1,6 @@
 import { isReadOnlyTool } from "../pi/adapter.js";
+import { ToolError } from "../contracts/errors.js";
+import { resolveWorkspacePath } from "../tools/paths.js";
 
 /**
  * Shell 命令风险分级。
@@ -30,6 +32,66 @@ const DESTRUCTIVE = [
   /\bgit\s+clean\s+-[a-z]*f/i,
   /\bsudo\b/i,
 ];
+
+/**
+ * 需要校验路径参数的 SAFE 动词。
+ *
+ * 这些命令在 SAFE 白名单里，但能读取任意文件——若不校验路径，
+ * `cat ../../etc/passwd` 会绕过 read/grep/find/ls 执行的路径守卫。
+ * 非文件命令（git status / npm test / echo / pwd）不需要此项。
+ */
+const PATH_BEARING_VERBS = new Set(["cat", "head", "tail", "wc", "grep", "find", "ls"]);
+
+/**
+ * 提取命令中显式的路径参数，跳过选项与选项值。
+ *
+ * 保守策略：只识别形如 `-n 5` / `--color=auto` 的常见选项，
+ * 遇到无法解析的 shell 结构（变量、重定向、glob）就跳过该参数，
+ * 由 SAFE 动词匹配与后续执行层决定，不在这里误拒。
+ *
+ * @returns 可能是路径的参数字符串数组。
+ */
+function extractPathArgs(segment: string): string[] {
+  const tokens = segment.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? [];
+  const paths: string[] = [];
+  // 跳过选项及其取值：只处理已知带值选项，避免把 -n 5 的 5 当路径。
+  const valuedFlags = new Set(["-n", "-c", "-m", "-A", "-B", "-C", "--color", "--include", "--exclude", "--max-count"]);
+  for (let i = 1; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (token.startsWith("-")) {
+      if (valuedFlags.has(token) && i + 1 < tokens.length) i += 1;
+      continue;
+    }
+    const clean = token.replace(/^["']|["']$/g, "");
+    // 含 shell 元字符/通配符的参数不做静态解析。
+    if (/[$*?{}`]/.test(clean)) continue;
+    paths.push(clean);
+  }
+  return paths;
+}
+
+/**
+ * 校验 SAFE 命令的路径参数是否都在工作区内。
+ *
+ * @returns 越界路径的可读说明；全部在范围内返回 undefined。
+ */
+export function findOutsidePath(command: string, projectRoot: string): string | undefined {
+  for (const segment of command.split(/&&|;|\|/).map((s) => s.trim()).filter(Boolean)) {
+    const verb = segment.match(/^([a-z]+)/i)?.[1]?.toLowerCase() ?? "";
+    if (!PATH_BEARING_VERBS.has(verb)) continue;
+    for (const candidate of extractPathArgs(segment)) {
+      try {
+        resolveWorkspacePath(projectRoot, candidate);
+      } catch (cause) {
+        if (cause instanceof ToolError && cause.code === "outside_workspace") {
+          return `${verb} ${candidate}: path outside project directory`;
+        }
+        // 其他错误（悬空链接、IO 失败）不在权限层判定，交由执行层处理。
+      }
+    }
+  }
+  return undefined;
+}
 
 /** @returns 分段后的最高风险等级。 */
 export function classify(command: string): Risk {
@@ -102,7 +164,13 @@ export class PermissionManager {
       if (this.mode === "plan" && risk !== "safe") {
         return { action: "deny", reason: "plan mode is read-only" };
       }
-      if (risk === "safe") return { action: "allow", reason: "safe command" };
+      if (risk === "safe") {
+        // SAFE 动词里的 cat/head/tail/grep 等能读任意文件，必须过路径守卫，
+        // 否则 bash 成为 read/grep/find/ls 守卫的旁路（R5）。
+        const outside = findOutsidePath(String(args.command ?? ""), this.projectRoot);
+        if (outside) return { action: "deny", reason: outside };
+        return { action: "allow", reason: "safe command" };
+      }
     } else if (!isReadOnlyTool(toolName)) {
       if (this.mode === "plan") return { action: "deny", reason: "plan mode is read-only" };
       if (this.mode === "auto") return { action: "allow", reason: "auto mode" };
