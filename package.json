@@ -1,15 +1,15 @@
 {
-  "name": "tinycode",
+  "name": "minimal-pi-harness",
   "version": "0.1.0",
   "private": true,
-  "description": "A minimal but complete coding agent harness, implemented from first principles",
+  "description": "A minimal coding agent harness built on Pi SDK, with policy-layer hooks for tools, permissions, context, skills and MCP",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=22"
   },
   "bin": {
-    "tinycode": "./dist/cli/index.js"
+    "minipi": "./dist/cli/index.js"
   },
   "scripts": {
     "dev": "tsx src/cli/index.ts",

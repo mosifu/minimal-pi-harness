@@ -5,6 +5,29 @@
 
 ---
 
+## v0.5.1 — 2026-12-05 · QA 修复：包元数据身份同步
+
+**主题**：系统化 QA 测试（QA-2026-12-05-R1）发现并修复唯一 P2 缺陷。
+**修复记录**：`docs/修复文档.md` FIX-008
+
+### 修复
+
+- BUG-001：`package.json` 的 `name` / `bin` / `description` 残留 `tinycode` 与旧定位描述。
+  改为 `minimal-pi-harness` / `minipi` / Pi SDK 策略层表述；
+  `package-lock.json` 用 `npm install --package-lock-only` 同步。
+
+### 变更
+
+- 新增 `tests/metadata.test.ts` 4 条回归测试，锁住 name/bin/description 与 lock 一致性。
+- 测试报告与证据：`TEST_SELF_CHECK.md`、`QA_PROJECT_CONTEXT.md`、`test-artifacts/`。
+
+### 验证
+
+- 全量测试 **72 → 76 条**，四门禁全绿；CLI `--version` / `--mcp` 冒烟正常。
+- QA 结论由 R1 的 PASS WITH RISKS（含 P2 BUG）更新为 R2 的 PASS WITH RISKS（仅剩外部 provider 风险）。
+
+---
+
 ## v0.5.0 — 2026-12-04 · MCP stdio 接入
 
 **主题**：接入 Model Context Protocol，外部工具服务器作为可隔离的独立进程进入统一工具注册表。

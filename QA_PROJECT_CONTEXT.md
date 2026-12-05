@@ -95,11 +95,11 @@
 
 | 项目 | 状态 |
 |---|---|
-| 当前阶段 | Phase 10 完成（报告已交付） |
-| 已完成阶段 | Phase 0–10 全部执行（小程序/云开发专项标记不适用） |
-| 已完成产物 | `QA_PROJECT_CONTEXT.md`、`TEST_SELF_CHECK.md`、`test-artifacts/TEST_PLAN.md` + 18 证据文件 |
-| Commit | `7f00a8f`（测试期间未改业务代码，Commit 未变） |
-| 工作区 | 新增 3 类文档产物（本报告/上下文/证据），业务源码零改动 |
+| 当前阶段 | R2 Fix & Verify Mode 完成（用户授权后修复 BUG-001） |
+| 已完成阶段 | Phase 0–10 全部执行；R2 修复+回归完成 |
+| 已完成产物 | `QA_PROJECT_CONTEXT.md`、`TEST_SELF_CHECK.md`、`test-artifacts/TEST_PLAN.md` + 证据文件（含 R2 新证据） |
+| 修复记录 | `docs/修复文档.md` FIX-008（BUG-001） |
+| 工作区 | 改 `package.json`/`package-lock.json`，新增 `tests/metadata.test.ts`，业务源码 `src/` 零改动 |
 | 最终结论 | PASS WITH RISKS |
-| 未解决项 | BUG-001（package.json 元数据残留，P2）；QA-008 FLAKY（provider）；覆盖率未测 |
-| 下一步 | 用户授权后可进入 Fix & Verify Mode 修 BUG-001；或 provider 恢复后重跑 QA-008 |
+| 未解决项 | QA-008 FLAKY（外部 provider）；代码覆盖率未测 |
+| 下一步 | provider 恢复后重跑 QA-008；或按需补测覆盖率 |

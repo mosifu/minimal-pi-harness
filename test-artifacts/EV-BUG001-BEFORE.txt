@@ -1,0 +1,7 @@
+=== 修复前失败证据 BUG-001 ===
+2:  "name": "tinycode",
+5:  "description": "A minimal but complete coding agent harness, implemented from first principles",
+11:  "bin": {
+12:    "tinycode": "./dist/cli/index.js"
+2:  "name": "tinycode",
+8:      "name": "tinycode",

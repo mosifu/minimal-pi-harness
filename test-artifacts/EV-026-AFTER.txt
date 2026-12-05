@@ -1,0 +1,3 @@
+2:  "name": "minimal-pi-harness",
+5:  "description": "A minimal coding agent harness built on Pi SDK, with policy-layer hooks for tools, permissions, context, skills and MCP",
+11:  "bin": {
