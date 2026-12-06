@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import process from "node:process";
 import { VERSION } from "../version.js";
+import { USAGE } from "./usage.js";
 import { ModelRegistry } from "../model/registry.js";
 import { createPiTools } from "../pi/adapter.js";
 import { TinyCodeRuntime } from "../pi/runtime.js";
@@ -28,6 +29,10 @@ import type { AgentEvent } from "../contracts/events.js";
  */
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
+  if (argv.includes("--help") || argv.includes("-h")) {
+    process.stdout.write(USAGE);
+    return 0;
+  }
   if (argv.includes("--version") || argv.includes("-v")) {
     process.stdout.write(`minimal-pi-harness ${VERSION}\n`);
     return 0;
