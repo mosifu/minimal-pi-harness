@@ -52,14 +52,19 @@ Pi Agent（SDK）
 ```bash
 npm install
 npm run build
+npm link          # 启用全局 minipi 命令，只需一次
 
-node dist/cli/index.js --version
-node dist/cli/index.js -p "describe this project" --hooks
-node dist/cli/index.js -p "x" --plan
-node dist/cli/index.js --list-models
-node dist/cli/index.js --list-sessions
-node dist/cli/index.js -p "继续" --continue
+minipi --help
+minipi --version
+minipi -p "describe this project" --hooks
+minipi -p "x" --plan
+minipi --list-models
+minipi --list-sessions
+minipi -p "继续" --continue
 ```
+
+`minipi` 不带参数即进入交互对话，等同 Claude Code 的启动方式。
+未执行 `npm link` 时，可用 `node dist/cli/index.js` 替代任意 `minipi` 命令。
 
 `--hooks` 会打印 `PreToolUse / PostToolUse / Stop` 的触发日志；`--plan` 进入只读模式，写操作会被闸门拒绝。
 

@@ -5,6 +5,32 @@
 
 ---
 
+## v0.9.3 — 2026-12-06 · 全局命令启用说明
+
+**主题**：让用户像启动 Claude Code 那样，在终端输入 `minipi` 直接进入对话。
+
+### 诊断
+
+`package.json` 已声明 `bin.minipi`，但从未执行全局链接，`command -v minipi` 找不到命令。
+这不是代码缺陷，是安装步骤缺失。
+
+### 变更
+
+- 已在本机执行 `npm link`，生成 `minipi` / `minipi.cmd` / `minipi.ps1`，
+  npm 全局目录已在 PATH 中，任意目录可直接调用。
+- `docs/从零开始使用.md`：新增"启用 minipi 命令"章节（作用范围、重做时机、撤销、
+  Windows 注意），全文命令改为 `minipi`；补充工作目录规则
+  （`process.cwd()` 决定权限根与文件操作范围，与 Claude Code 一致）。
+- `README.md`：快速开始加入 `npm link`，说明 `minipi` 无参数即进入交互对话。
+
+### 验证
+
+- 从 `/tmp` 执行 `minipi --version` / `--help` 正常；
+- `minipi` 无参数进入交互模式，退出码 0；
+- 工作目录绑定由 `src/cli/index.ts` 的 `projectRoot = process.cwd()` 确认。
+
+---
+
 ## v0.9.2 — 2026-12-06 · 零基础上手指南
 
 **主题**：让完全不了解系统的人能像使用 Claude Code / Codex 那样上手。
