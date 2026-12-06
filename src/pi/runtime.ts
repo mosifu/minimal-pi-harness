@@ -214,6 +214,15 @@ export class TinyCodeRuntime {
     return true;
   }
 
+  /**
+   * 设置人工审批回调；REPL 启动后注入，复用同一个输入队列。
+   *
+   * @param approve 审批回调；传 undefined 关闭人工审批。
+   */
+  setApprover(approve?: import("../permissions/approval.js").Approver): void {
+    this.options.approve = approve;
+  }
+
   /** 当前 Agent 消息数；供 `/status` 显示。 */
   get messageCount(): number {
     return this.agent.state.messages.length;

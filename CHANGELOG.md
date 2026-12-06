@@ -5,6 +5,44 @@
 
 ---
 
+## v0.8.1 — 2026-12-06 · 阶段二首块：人工审批回调
+
+**主题**：让 REPL 从"能聊天"变成"能干活"——交互模式下 ASK 不再被拒。
+**两次提交**：`12dfacd` 协议与 runtime 集成；本次 REPL 交互与文档。
+
+### 新增
+
+- `src/permissions/approval.ts`：`ApprovalRequest` / `ApprovalDecision`（once/always/reject）
+  / `Approver` / `resolveApproval()` 纯函数 / `parseApproval()`。
+- `docs/人工审批回调.md`：协议、执行链路、安全不变式、边界。
+- `tests/approval.test.ts` 9 条 + REPL 审批交互 3 条。
+
+### 变更
+
+- `src/pi/runtime.ts`：`approve` 选项与 `setApprover()`；`beforeToolCall` 在 ask 时等待审批，
+  `always` 写入 `PermissionManager.remember()`。
+- `src/cli/repl.ts`：`createApprover()` 复用 REPL 输入队列，不新开 readline。
+- 终端提示：`[审批] write {...}` + `[y] 允许一次 [l] 永久允许 [n] 拒绝`。
+
+### 安全不变式
+
+- **静态 deny 不可被人工覆盖**（`resolveApproval` 测试锁住）。
+- 输入关闭 / 无法解析一律 `reject`。
+- `always` 只按工具名记忆，不按参数；静态路径校验仍每次执行。
+
+### 验证
+
+- 测试 **155 → 159 条**，四门禁全绿。
+- 端到端拒绝：`n` → `Permission denied: user rejected`，文件未创建，主循环 completed。
+- 端到端批准：`y` → `approved.txt` 被创建，内容 `ok`。
+- 证据：`test-artifacts/EV-APPROVE-E2E.txt`、`EV-APPROVE-YES.txt`。
+
+### 边界
+
+未实现 modify input / inject context / retry 单节点；plan 模式写操作在静态闸门即被拒。
+
+---
+
 ## v0.8.0 — 2026-12-06 · 阶段一：执行链路可观测
 
 **主题**：把已有的产品级事件从"内存里流过"变成"可持久化的工程数据"。

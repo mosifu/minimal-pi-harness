@@ -1,7 +1,33 @@
 import readline from "node:readline";
 import type { AgentEvent } from "../contracts/events.js";
+import { parseApproval, type ApprovalRequest } from "../permissions/approval.js";
 import type { TinyCodeRuntime } from "../pi/runtime.js";
 import { executeSlashCommand, type SlashDeps } from "./slash.js";
+
+/**
+ * 构造人工审批回调。
+ *
+ * 复用 REPL 的 readLine，避免与对话循环争抢 stdin。
+ * 输入关闭或无法解析时一律拒绝——安全默认。
+ *
+ * @param readLine 读取一行的函数。
+ * @param output   输出提示的函数。
+ * @returns 可注入 runtime 的审批回调。
+ */
+export function createApprover(
+  readLine: (prompt: string) => Promise<string | null>,
+  output: (line: string) => void,
+) {
+  return async (request: ApprovalRequest) => {
+    const args = JSON.stringify(request.args);
+    output(`[审批] ${request.toolName} ${args.slice(0, 160)}`);
+    output(`  理由: ${request.reason}`);
+    output("  [y] 允许一次  [l] 永久允许该工具  [n] 拒绝");
+    const answer = await readLine("  选择 (y/l/n): ");
+    if (answer === null) return "reject" as const;
+    return parseApproval(answer) ?? ("reject" as const);
+  };
+}
 
 /** REPL 依赖；全部由 CLI 装配，便于测试时替换。 */
 export interface ReplDeps {
@@ -59,6 +85,9 @@ export async function runRepl(deps: ReplDeps): Promise<void> {
     return queue.length > 0 ? queue.shift()! : null;
   };
   const readLine = deps.readLine ?? defaultReadLine;
+
+  // 审批复用同一个输入队列——不能新开 readline，否则与主循环争抢 stdin。
+  deps.runtime.setApprover(createApprover(readLine, output));
 
   // 只订阅一次；放在循环内会导致每轮多一个监听器，事件重复渲染。
   deps.runtime.subscribe(deps.render);

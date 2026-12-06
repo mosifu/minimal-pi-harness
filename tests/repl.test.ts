@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AgentEvent } from "../src/contracts/events.js";
-import { runRepl, type ReplDeps } from "../src/cli/repl.js";
+import { createApprover, runRepl, type ReplDeps } from "../src/cli/repl.js";
 import type { SlashDeps } from "../src/cli/slash.js";
 
 /** 构造最小 runtime stub；只实现 REPL 用到的接口。 */
@@ -14,6 +14,7 @@ function makeRuntime() {
     },
     compactNow: async () => true,
     subscribe: vi.fn(() => () => {}),
+    setApprover: vi.fn(),
     agent: {
       reset: vi.fn(),
       state: { messages: [] as unknown[] },
@@ -55,6 +56,33 @@ function makeDeps(lines: Array<string | null>, overrides: Partial<ReplDeps> = {}
   };
   return { deps, runtime, prompts, output };
 }
+
+describe("人工审批交互", () => {
+  const req = { toolCallId: "t1", toolName: "write", args: { path: "a.txt" }, reason: "write needs approval" };
+
+  it("提示展示工具名、参数与理由", async () => {
+    const output: string[] = [];
+    const approver = createApprover(async () => "y", (line) => output.push(line));
+    expect(await approver(req)).toBe("once");
+    const text = output.join("\n");
+    expect(text).toContain("[审批] write");
+    expect(text).toContain("a.txt");
+    expect(text).toContain("write needs approval");
+    expect(text).toContain("[y] 允许一次");
+  });
+
+  it("l 返回 always，n 返回 reject", async () => {
+    const approverL = createApprover(async () => "l", () => {});
+    const approverN = createApprover(async () => "n", () => {});
+    expect(await approverL(req)).toBe("always");
+    expect(await approverN(req)).toBe("reject");
+  });
+
+  it("输入关闭或无法解析时安全默认拒绝", async () => {
+    expect(await createApprover(async () => null, () => {})(req)).toBe("reject");
+    expect(await createApprover(async () => "maybe", () => {})(req)).toBe("reject");
+  });
+});
 
 describe("交互式 REPL", () => {
   it("多轮输入复用同一 runtime", async () => {
@@ -101,6 +129,12 @@ describe("交互式 REPL", () => {
     const { deps, output } = makeDeps(["问题", null]);
     await runRepl(deps);
     expect(output.join("\n")).toContain("[completed] 3 product events");
+  });
+
+  it("向 runtime 注入审批回调", async () => {
+    const { deps, runtime } = makeDeps([null]);
+    await runRepl(deps);
+    expect(runtime.setApprover).toHaveBeenCalledTimes(1);
   });
 
   it("订阅只注册一次，避免事件重复渲染", async () => {
