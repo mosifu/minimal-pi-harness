@@ -5,6 +5,42 @@
 
 ---
 
+## v0.9.0 — 2026-12-06 · 阶段三：Agent 评估中心
+
+**主题**：从事件日志计算指标，用数据集做版本回归。三阶段路线图收官。
+
+### 新增
+
+- `src/evaluation/metrics.ts`：按 run 分组计算成功率、工具失败/拒绝率、token、耗时、
+  轮数、告警数；`compareMetrics()` 输出版本差异。
+- `src/evaluation/dataset.ts`：JSONL 数据集、`judgeCase()` / `runDataset()` /
+  `compareReports()`；runner 通过注入 run 函数与模型解耦。
+- `src/evaluation/cli.ts`：`--eval` / `--compare` 的装配层。
+- `/metrics` 命令：交互模式查看当前会话指标。
+- `docs/Agent评估中心.md`。
+
+### 修复
+
+- **runId 恒为 `pi-run` 导致多 run 事件被去重误杀**：阶段一的确定性 eventId
+  与"每次 prompt 重置 sequence"冲突，第二个 run 的事件 id 与第一个完全相同。
+  改为每次 `prompt()` 用 uuidv7 生成唯一 `currentRunId`。
+
+### 验证
+
+- 测试 **177 → 191 条**（+14），21 个文件全过；四门禁全绿。
+- 端到端真实模型：两个 case 均 completed，passRate 100%，
+  in=928/out=414，平均 2365ms。
+- `--compare`：`pass rate: 50.0% → 100.0%`，用例级变化正确输出。
+- 证据：`test-artifacts/qa-eval-tmp/report.json`、`report-real.json`。
+
+### 边界
+
+- `warnings` 不等于重试率——当前 notice 发出点是"模型无文本"告警，非重试计数。
+- 数据集判定只支持文本包含与终态；无 LLM-as-judge。
+- 成本（Cost per Task）未实现——Provider 不返回价格，不估算。
+
+---
+
 ## v0.8.2 — 2026-12-06 · 阶段二收尾：工具状态分离与取消传播
 
 **两次提交**：`a2424a5` 工具授权与执行状态分离；本次 SIGINT 取消传播。

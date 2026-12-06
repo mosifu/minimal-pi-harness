@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import fs from "node:fs";
 import process from "node:process";
 import { VERSION } from "../version.js";
 import { ModelRegistry } from "../model/registry.js";
@@ -251,6 +252,40 @@ async function main(): Promise<number> {
   process.stderr.write(
     `[minipi] Pi Agent 持有循环 · mode=${mode} · model=${currentModelLabel}\n`,
   );
+
+  // 报告对比：读两份 JSON 报告，输出差异。
+  const compareArg = argv.indexOf("--compare");
+  if (compareArg >= 0 && argv[compareArg + 1] && argv[compareArg + 2]) {
+    const { compareReportsFromFile } = await import("../evaluation/cli.js");
+    for (const line of compareReportsFromFile(argv[compareArg + 1]!, argv[compareArg + 2]!)) {
+      process.stdout.write(`${line}\n`);
+    }
+    await mcp.shutdown();
+    return 0;
+  }
+
+  // 数据集评估：每个 case 独立运行，输出报告 JSON。
+  const evalArg = argv.indexOf("--eval");
+  if (evalArg >= 0 && argv[evalArg + 1]) {
+    const { runEval } = await import("../evaluation/cli.js");
+    const versionArg = argv.indexOf("--eval-version");
+    const outArg = argv.indexOf("--eval-out");
+    const version = versionArg >= 0 && argv[versionArg + 1] ? argv[versionArg + 1]! : "default";
+    const report = await runEval(argv[evalArg + 1]!, version, {
+      runtime,
+      session: sessionManager,
+      output: (line) => process.stdout.write(`${line}\n`),
+    });
+    const json = JSON.stringify(report, null, 2);
+    if (outArg >= 0 && argv[outArg + 1]) {
+      fs.writeFileSync(argv[outArg + 1]!, `${json}\n`, "utf8");
+      process.stderr.write(`[eval] report written to ${argv[outArg + 1]}\n`);
+    } else {
+      process.stdout.write(`${json}\n`);
+    }
+    await mcp.shutdown();
+    return report.passRate === 1 ? 0 : 1;
+  }
 
   // 一次性模式（-p）：跑完即退出，保持原有行为。
   if (prompt !== undefined) {

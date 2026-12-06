@@ -9,6 +9,7 @@ import {
   type StreamFn,
 } from "@earendil-works/pi-agent-core";
 import type { Model } from "@earendil-works/pi-ai";
+import { uuidv7 } from "@earendil-works/pi-ai";
 import {
   makeEventId,
   resolveParentEventId,
@@ -94,6 +95,8 @@ export class TinyCodeRuntime {
   private toolCalls = 0;
   /** 本次 run 起始时刻，用于墙钟耗时。 */
   private startedAt = 0;
+  /** 每次 prompt 唯一；确定性 eventId 依赖它避免跨 run 去重误杀。 */
+  private currentRunId = "";
 
   constructor(private readonly options: RuntimeOptions) {
     this.agent = new Agent({
@@ -148,6 +151,7 @@ export class TinyCodeRuntime {
     this.outputTokens = 0;
     this.toolCalls = 0;
     this.startedAt = Date.now();
+    this.currentRunId = uuidv7();
     this.emit({ type: "run_start" });
 
     try {
@@ -377,7 +381,7 @@ export class TinyCodeRuntime {
   }
 
   private emit(body: AgentEventBody): void {
-    const runId = "pi-run";
+    const runId = this.currentRunId;
     const sequence = this.sequence++;
     const eventId = makeEventId(runId, sequence);
     const event = {

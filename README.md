@@ -68,7 +68,7 @@ npm test
 npm run build
 ```
 
-当前 166 条测试，全部离线可跑：审批 9、工具 17、Pi 适配 13、事件映射 15、事件契约 5、事件存储 8、trace 13、取消传播 2、权限回归 2、项目记忆 4、配置 5、百炼 provider 1、会话 8、增量与错误终态 9、Skills 8、MCP 8、元数据 4、压缩 8、斜杠命令 15、交互循环 12。
+当前 191 条测试，全部离线可跑：审批 9、工具 17、Pi 适配 13、事件映射 15、事件契约 5、事件存储 8、trace 13、评估指标 9、评估数据集 9、eval runner 5、取消传播 2、权限回归 2、项目记忆 4、配置 5、百炼 provider 1、会话 8、增量与错误终态 9、Skills 8、MCP 8、元数据 4、压缩 8、斜杠命令 15、交互循环 12。
 `npm run test:coverage` 输出 V8 覆盖率（当前行 78.36% / 分支 60.11% / 函数 79.78%）。
 
 ## 安全边界
@@ -98,6 +98,7 @@ npm run build
 - `docs/执行链路追踪.md`：事件落盘、关联字段与 /trace 命令。
 - `docs/人工审批回调.md`：权限闸门与 Human-in-the-loop。
 - `docs/工具状态与取消传播.md`：Approve ≠ Completed 与 SIGINT 处理。
+- `docs/Agent评估中心.md`：指标口径、数据集回归与版本对比。
 
 ## 当前状态
 
@@ -109,7 +110,7 @@ npm run build
 
 已实现：自动压缩摘要（LLM 摘要 + 降级占位）。
 
-已实现：交互式 REPL + 12 条斜杠命令、执行链路追踪、人工审批回调、工具状态分离与取消传播（2026-12-06）。全屏渲染 TUI 仍不在目标内。
+已实现：交互式 REPL + 12 条斜杠命令、执行链路追踪、人工审批回调、工具状态分离、取消传播与 Agent 评估中心（2026-12-06）。全屏渲染 TUI 仍不在目标内。
 
 运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`、
 `@modelcontextprotocol/sdk`（MCP stdio 协议，官方 SDK 避免自研 JSON-RPC）。Node 22+。

@@ -1,0 +1,48 @@
+{
+  "version": "real-v1",
+  "createdAt": "2026-12-06T03:55:56.266Z",
+  "cases": [
+    {
+      "id": "a",
+      "prompt": "你好",
+      "status": "completed",
+      "resultText": "你好！我是 Minimal Pi Harness，一个终端编码智能体骨架。\n\n我看到了当前的项目结构：\n\n- **`src/pi/`** — Pi SDK 适配层（五个策略槽位：streamFn / transformContext / beforeToolCall / afterToolCall / subscribe）\n- **`src/tools/`** — 七件工具与路径守卫\n- **`src/permissions/`** — 风险分类与四站闸门\n- **`src/features/`** — Hooks、Checkpoint、项目记忆、Skills、Plan Mode\n- **`src/model/`** — 模型注册表与 mock\n- **`docs/`**、`tests/`、`fixtures/`、`skills/`\n\n按 TINY.md 约定，门禁顺序是 **typecheck → lint → test → build**；权限只是策略检查，不是 OS 沙箱。\n\n有什么想让我做的？比如：\n- 读某段代码并解释（`src/pi/runtime.ts`、权限闸门等）\n- 新增/修改功能并跑门禁\n- 排查某个测试失败\n- 评审一段改动（我可以加载 code-review skill）",
+      "pass": true,
+      "reason": "status=completed",
+      "durationMs": 3975,
+      "inputTokens": 889,
+      "outputTokens": 410,
+      "toolCalls": 2
+    },
+    {
+      "id": "b",
+      "prompt": "说收到",
+      "status": "completed",
+      "resultText": "收到。",
+      "pass": true,
+      "reason": "status=completed",
+      "durationMs": 754,
+      "inputTokens": 39,
+      "outputTokens": 4,
+      "toolCalls": 0
+    }
+  ],
+  "metrics": {
+    "runs": 2,
+    "completed": 2,
+    "failed": 0,
+    "aborted": 0,
+    "successRate": 1,
+    "totalTurns": 0,
+    "totalToolCalls": 2,
+    "toolFailureRate": 0,
+    "toolRejectionRate": 0,
+    "totalInputTokens": 928,
+    "totalOutputTokens": 414,
+    "avgDurationMs": 2364.5,
+    "totalWarnings": 0,
+    "byTool": {},
+    "perRun": []
+  },
+  "passRate": 1
+}

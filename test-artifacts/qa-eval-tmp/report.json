@@ -1,0 +1,48 @@
+{
+  "version": "v1",
+  "createdAt": "2026-12-06T03:55:40.593Z",
+  "cases": [
+    {
+      "id": "a",
+      "prompt": "你好",
+      "status": "completed",
+      "resultText": "已完成只读巡检：项目包含 src、tests、docs 等目录。",
+      "pass": true,
+      "reason": "status=completed",
+      "durationMs": 59,
+      "inputTokens": 3072,
+      "outputTokens": 14,
+      "toolCalls": 1
+    },
+    {
+      "id": "b",
+      "prompt": "说收到",
+      "status": "failed",
+      "resultText": "",
+      "pass": false,
+      "reason": "run status=failed",
+      "durationMs": 12,
+      "inputTokens": 1478,
+      "outputTokens": 0,
+      "toolCalls": 0
+    }
+  ],
+  "metrics": {
+    "runs": 2,
+    "completed": 1,
+    "failed": 1,
+    "aborted": 0,
+    "successRate": 0.5,
+    "totalTurns": 0,
+    "totalToolCalls": 1,
+    "toolFailureRate": 0,
+    "toolRejectionRate": 0,
+    "totalInputTokens": 4550,
+    "totalOutputTokens": 14,
+    "avgDurationMs": 35.5,
+    "totalWarnings": 0,
+    "byTool": {},
+    "perRun": []
+  },
+  "passRate": 0.5
+}
