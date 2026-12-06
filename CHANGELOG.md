@@ -5,6 +5,46 @@
 
 ---
 
+## v0.8.2 — 2026-12-06 · 阶段二收尾：工具状态分离与取消传播
+
+**两次提交**：`a2424a5` 工具授权与执行状态分离；本次 SIGINT 取消传播。
+
+### 新增
+
+- 事件 `tool_approved` / `tool_rejected`：授权与执行分离。
+  Approve 只代表"允许执行"，不代表已执行或成功；被拒调用不产生 `tool_end`。
+- `validateToolSequence()`：校验四态不变量。
+- REPL SIGINT：运行中 Ctrl+C 调 `runtime.abort()`，空闲时退出循环。
+- `docs/工具状态与取消传播.md`。
+
+### 修复
+
+- **终态重复风险**：`agent_end` 与 `prompt()` 尾部都可能发 `run_end`。
+  新增 `finishRun()` 统一去重，abort 幂等。
+- **终态顺序错误**：原 `agent_end` 提前发 `run_end`，导致它出现在
+  `notice` / `usage_reported` 之前。改由 `prompt()` 尾部统一发，
+  终态永远是最后一个事件。
+- **等待输入时 Ctrl+C 的行仍被执行**：`readLine` 返回后立即检查 `exitRequested` 并丢弃。
+
+### 关键事实
+
+Pi 在 `beforeToolCall` 之前就发 `tool_execution_start`，
+所以实测顺序为 `tool_start → tool_approved → tool_end`。
+`tool_start` 语义是"准备调用"，不是"已获授权"——靠事件语义区分，不靠顺序。
+
+### 验证
+
+- 测试 **164 → 166 条**，四门禁全绿。
+- 端到端 abort：两次 abort 仅 1 个 `run_end`；status=aborted；
+  事件顺序 `notice → usage_reported → run_end`；落盘 1 个终态。
+- 证据：`test-artifacts/EV-TOOL-STATE.txt`。
+
+### 边界
+
+abort 不回滚已产生的外部副作用；Checkpoint 只覆盖显式声明的编辑路径。
+
+---
+
 ## v0.8.1 — 2026-12-06 · 阶段二首块：人工审批回调
 
 **主题**：让 REPL 从"能聊天"变成"能干活"——交互模式下 ASK 不再被拒。

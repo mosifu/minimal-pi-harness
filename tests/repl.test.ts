@@ -15,6 +15,7 @@ function makeRuntime() {
     compactNow: async () => true,
     subscribe: vi.fn(() => () => {}),
     setApprover: vi.fn(),
+    abort: vi.fn(),
     agent: {
       reset: vi.fn(),
       state: { messages: [] as unknown[] },
@@ -56,6 +57,56 @@ function makeDeps(lines: Array<string | null>, overrides: Partial<ReplDeps> = {}
   };
   return { deps, runtime, prompts, output };
 }
+
+/** 构造可控制 prompt 时序与 SIGINT 注入的 REPL 依赖。 */
+function makeRuntimeWithDeferred(
+  promptFn: (() => Promise<unknown>) | undefined,
+  onInterrupt: (handler: () => void) => () => void,
+) {
+  const base = makeDeps(["触发任务", null]);
+  if (promptFn) {
+    (base.runtime as unknown as { prompt: unknown }).prompt = vi.fn(promptFn);
+  }
+  base.deps.onInterrupt = onInterrupt;
+  return { runtime: base.runtime, deps: base.deps, prompts: base.prompts, output: base.output };
+}
+
+describe("取消传播", () => {
+  it("运行中 Ctrl+C 调用 runtime.abort，不退出循环", async () => {
+    let resolvePrompt!: (v: unknown) => void;
+    let interrupt!: () => void;
+    const off = vi.fn();
+    const { runtime, deps } = makeRuntimeWithDeferred(
+      () => new Promise((resolve) => { resolvePrompt = resolve; }),
+      (handler) => { interrupt = handler; return off; },
+    );
+    const running = runRepl(deps);
+    // 等 prompt 进入运行态
+    await new Promise((r) => setImmediate(r));
+    interrupt();
+    expect(runtime.abort).toHaveBeenCalledTimes(1);
+    resolvePrompt({ status: "aborted", eventCount: 1 });
+    await running;
+    expect(off).toHaveBeenCalledTimes(1);
+  });
+
+  it("空闲时（等待输入）Ctrl+C 退出循环", async () => {
+    let interrupt!: () => void;
+    const { prompts, deps } = makeRuntimeWithDeferred(
+      undefined,
+      (handler) => { interrupt = handler; return () => {}; },
+    );
+    // 模拟等待输入：中断后返回一行普通文本，验证循环不再处理它。
+    let wake!: () => void;
+    deps.readLine = () => new Promise((resolve) => { wake = () => resolve("不该被处理"); });
+    const running = runRepl(deps);
+    await new Promise((r) => setImmediate(r));
+    interrupt();
+    wake();
+    await running;
+    expect(prompts).toEqual([]);
+  });
+});
 
 describe("人工审批交互", () => {
   const req = { toolCallId: "t1", toolName: "write", args: { path: "a.txt" }, reason: "write needs approval" };

@@ -38,6 +38,8 @@ export interface ReplDeps {
   readLine?: (prompt: string) => Promise<string | null>;
   /** 输出一行；默认 stdout。 */
   output?: (line: string) => void;
+  /** 注册 Ctrl+C 处理器；默认挂 process SIGINT。注入后可确定性测试。 */
+  onInterrupt?: (handler: () => void) => () => void;
 }
 
 /**
@@ -52,8 +54,23 @@ export interface ReplDeps {
 export async function runRepl(deps: ReplDeps): Promise<void> {
   const output = deps.output ?? ((line: string) => process.stdout.write(`${line}\n`));
   let exitRequested = false;
+  let running = false;
 
   const requestExit = () => { exitRequested = true; };
+
+  const defaultOnInterrupt = (handler: () => void): (() => void) => {
+    process.on("SIGINT", handler);
+    return () => { process.off("SIGINT", handler); };
+  };
+  const offInterrupt = (deps.onInterrupt ?? defaultOnInterrupt)(() => {
+    if (running) {
+      // Ctrl+C 取消当前 run，而不是杀进程；终态由 runtime.abort 落盘。
+      output("^C 正在取消当前任务…");
+      deps.runtime.abort();
+    } else {
+      requestExit();
+    }
+  });
 
   let rl: readline.Interface | undefined;
   // 用事件队列而非 question()：管道输入会一次性到达，question 只消费一条就结束。
@@ -102,6 +119,8 @@ export async function runRepl(deps: ReplDeps): Promise<void> {
         break;
       }
       if (line === null) break; // Ctrl+D
+      // Ctrl+C 可能发生在等待输入期间；返回的行必须丢弃，不能继续执行。
+      if (exitRequested) break;
       const trimmed = line.trim();
       if (!trimmed) continue;
 
@@ -114,10 +133,16 @@ export async function runRepl(deps: ReplDeps): Promise<void> {
         continue;
       }
 
-      const outcome = await deps.runtime.prompt(trimmed);
-      output(`[${outcome.status}] ${outcome.eventCount} product events`);
+      running = true;
+      try {
+        const outcome = await deps.runtime.prompt(trimmed);
+        output(`[${outcome.status}] ${outcome.eventCount} product events`);
+      } finally {
+        running = false;
+      }
     }
   } finally {
+    offInterrupt();
     rl?.close();
     output("已退出交互模式。");
   }

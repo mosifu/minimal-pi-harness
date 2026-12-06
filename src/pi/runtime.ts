@@ -84,6 +84,8 @@ export class TinyCodeRuntime {
   private eventCount = 0;
   /** 当前 turn 的事件 id；用于给 message/tool 事件挂父节点。 */
   private currentTurnEventId?: string;
+  /** run_end 是否已发出；abort 与正常路径可能同时到达，必须去重。 */
+  private runEndEmitted = false;
   private subscribers: Array<(event: AgentEvent) => void> = [];
   /** 本次 run 的 token 累计；由 assistant 消息的 message_end 事件写入。 */
   private inputTokens = 0;
@@ -138,6 +140,7 @@ export class TinyCodeRuntime {
     this.eventCount = 0;
     this.sequence = 0;
     this.currentTurnEventId = undefined;
+    this.runEndEmitted = false;
     // 每轮增量以空文本为基准；不清零会让第 2 轮起 delta 错位或整段丢失。
     this.lastAssistantText = "";
     this.modelError = undefined;
@@ -176,18 +179,38 @@ export class TinyCodeRuntime {
       durationMs: Date.now() - this.startedAt,
       model: this.options.model.id,
     });
+    this.finishRun();
+    return { status: this.status, error: this.error, eventCount: this.eventCount };
+  }
+
+  /**
+   * 发出唯一的 run_end 终态。
+   *
+   * 正常完成与 abort 都会走这里；重复调用被忽略，
+   * 避免事件日志里出现两个终态导致回放歧义。
+   */
+  private finishRun(): void {
+    if (this.runEndEmitted) return;
+    this.runEndEmitted = true;
     this.emit({
       type: "run_end",
       status: this.status,
       resultText: this.lastAssistantText,
       error: this.error,
     });
-    return { status: this.status, error: this.error, eventCount: this.eventCount };
   }
 
+  /**
+   * 中止当前 run。
+   *
+   * 幂等：重复调用不重复发事件。Pi agent 的 abort 会触发 agent_end，
+   * 但 finishRun 也可能在 prompt 返回时触发——去重保证只有一个终态。
+   */
   abort(): void {
+    if (this.status === "aborted") return;
     this.agent.abort();
     this.status = "aborted";
+    this.error = undefined;
   }
 
   /**
@@ -326,9 +349,8 @@ export class TinyCodeRuntime {
   /** 槽位 5：Pi 事件 → 产品级事件。原始 SDK 事件绝不外泄。 */
   private mapPiEvent(event: PiEvent): void {
     if (event.type === "agent_end") {
-      if (this.status === "aborted") {
-        this.emit({ type: "run_end", status: "aborted", resultText: this.lastAssistantText, error: undefined });
-      }
+      // 只记录状态，不在这里发终态：prompt() 尾部统一发 run_end，
+      // 保证 usage_reported / notice 都在终态之前（终态必须是最后一个事件）。
       return;
     }
     const mapperState: MapperState = {
