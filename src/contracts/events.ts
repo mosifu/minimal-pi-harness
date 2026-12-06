@@ -111,7 +111,50 @@ export type AgentEvent =
       /** 定稿消息（assistant 或 tool）。 */
       message: Message;
     })
-  /** 单次工具调用开始。 */
+  /**
+   * 工具获得授权，但尚未执行。
+   *
+   * 与 tool_start / tool_end 分离：Approve 只代表"允许执行"，
+   * 不代表工具已执行或执行成功。拒绝时不会发此事件。
+   */
+  | (EventBase & {
+      type: "tool_approved";
+      /** 所属轮次。 */
+      turn: number;
+      /** 调用 id，与后续 tool_start 配对。 */
+      toolCallId: string;
+      /** 工具名。 */
+      name: string;
+      /** 授权方式：一次性 / 本次批准并记住 / 此前已记住。 */
+      mode: "once" | "always" | "remembered";
+      /** 静态闸门给出的理由。 */
+      reason: string;
+    })
+  /**
+   * 工具被拒绝，未执行。
+   *
+   * 与 tool_end 分离：被拒的调用没有执行结果，
+   * 不能伪装成"执行结束但失败"。
+   */
+  | (EventBase & {
+      type: "tool_rejected";
+      /** 所属轮次。 */
+      turn: number;
+      /** 调用 id。 */
+      toolCallId: string;
+      /** 工具名。 */
+      name: string;
+      /** 拒绝原因。 */
+      reason: string;
+      /** 拒绝来源：静态闸门或人工。 */
+      source: "policy" | "human";
+    })
+  /**
+   * 工具调用准备开始（Pi 发出 tool_execution_start）。
+   *
+   * 注意：这是"准备调用"而非"已获授权"或"已执行"。
+   * 授权由 tool_approved 单独表示，可能在本事件之后到达。
+   */
   | (EventBase & {
       type: "tool_start";
       /** 所属轮次。 */

@@ -306,6 +306,13 @@ function render(event: AgentEvent): void {
     case "message_delta":
       process.stdout.write(event.delta);
       break;
+    case "tool_approved":
+      // 授权事实单独一行；它不代表工具已执行或成功。
+      process.stdout.write(`  ↳ approved(${event.mode}) ${event.name}\n`);
+      break;
+    case "tool_rejected":
+      process.stdout.write(`  ↳ rejected(${event.source}) ${event.name}: ${event.reason}\n`);
+      break;
     case "tool_start":
       process.stdout.write(`\n● ${event.name} ${JSON.stringify(event.args)}\n`);
       break;

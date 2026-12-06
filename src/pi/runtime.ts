@@ -276,7 +276,28 @@ export class TinyCodeRuntime {
     }
     const final = resolveApproval(decision.action, answer);
     if (final !== "allow") {
+      // 被拒的调用没有执行结果——发独立事件，不伪造 tool_end。
+      this.emit({
+        type: "tool_rejected",
+        turn: 0,
+        toolCallId: context.toolCall.id,
+        name,
+        reason: final === "ask" ? decision.reason : "user rejected",
+        source: decision.action === "deny" ? "policy" : "human",
+      });
       return { block: true, reason: `Permission denied: ${final === "ask" ? decision.reason : "user rejected"}` };
+    }
+    // 只有经过人工/记忆闸门的调用才发授权事件；
+    // 只读工具静态放行没有"授权"这一步，避免每次 read 都产生噪音。
+    if (decision.action === "ask" || decision.reason === "remembered") {
+      this.emit({
+        type: "tool_approved",
+        turn: 0,
+        toolCallId: context.toolCall.id,
+        name,
+        mode: decision.reason === "remembered" ? "remembered" : answer === "always" ? "always" : "once",
+        reason: decision.reason,
+      });
     }
     if (answer === "always") this.options.permissions.remember(name);
     if (name === "edit" && typeof args.path === "string") {

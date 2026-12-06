@@ -22,6 +22,8 @@ function categoryOf(event: AgentEvent): Exclude<TraceFilter, "all"> {
     case "message_end":
     case "usage_reported":
       return "llm";
+    case "tool_approved":
+    case "tool_rejected":
     case "tool_start":
     case "tool_end":
       return "tool";
@@ -44,6 +46,8 @@ function detailOf(event: AgentEvent): string {
     case "turn_end": return `turn ${event.turn + 1} ended`;
     case "message_delta": return event.delta.replace(/\s+/g, " ").slice(0, 60);
     case "message_end": return `role=${(event.message as { role?: string }).role ?? "?"}`;
+    case "tool_approved": return `${event.name} · ${event.mode} · ${event.reason}`;
+    case "tool_rejected": return `${event.name} · ${event.source}: ${event.reason}`;
     case "tool_start": return `${event.name} ${JSON.stringify(event.args).slice(0, 80)}`;
     case "tool_end": return `${event.name} ${event.result.isError ? "error" : "ok"} · ${event.durationMs}ms`;
     case "notice": return `${event.level}: ${event.message.slice(0, 80)}`;
@@ -86,6 +90,42 @@ function indentOf(event: AgentEvent): string {
   if (event.type.startsWith("run_") || event.type === "usage_reported" || event.type === "notice") return "";
   if (event.type.startsWith("turn_")) return "  ";
   return "    ";
+}
+
+/**
+ * 校验工具事件序列的不变量。
+ *
+ * 规则：被拒的调用不得有 tool_start/tool_end；已执行的调用必须有
+ * tool_start 与成对的 tool_end。授权事件只是事实记录，不改变执行状态。
+ *
+ * @param events 事件日志。
+ * @returns 违规说明；全部合法返回空数组。
+ */
+export function validateToolSequence(events: readonly AgentEvent[]): string[] {
+  const problems: string[] = [];
+  const byCall = new Map<string, Set<AgentEvent["type"]>>();
+  for (const event of events) {
+    if (!("toolCallId" in event)) continue;
+    const id = String((event as { toolCallId: string }).toolCallId);
+    if (!byCall.has(id)) byCall.set(id, new Set());
+    byCall.get(id)!.add(event.type);
+  }
+  for (const [id, types] of byCall) {
+    // tool_start 是"准备调用"，被拒时也可能已发出；真正的执行证据是 tool_end。
+    if (types.has("tool_rejected") && types.has("tool_end")) {
+      problems.push(`${id}: rejected call has tool_end`);
+    }
+    if (types.has("tool_start") && !types.has("tool_end") && !types.has("tool_rejected")) {
+      problems.push(`${id}: started call has no end`);
+    }
+    if (types.has("tool_end") && !types.has("tool_start")) {
+      problems.push(`${id}: ended call has no start`);
+    }
+    if (types.has("tool_approved") && types.has("tool_rejected")) {
+      problems.push(`${id}: both approved and rejected`);
+    }
+  }
+  return problems;
 }
 
 /**

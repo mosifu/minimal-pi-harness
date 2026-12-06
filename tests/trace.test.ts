@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentEvent } from "../src/contracts/events.js";
-import { formatTrace, renderTrace } from "../src/cli/trace.js";
+import { formatTrace, renderTrace, validateToolSequence } from "../src/cli/trace.js";
 
 function ev(seq: number, type: AgentEvent["type"], extra: Record<string, unknown> = {}, at = 1000 + seq * 100): AgentEvent {
   return {
@@ -67,6 +67,57 @@ describe("执行链路格式化", () => {
     const info = ev(8, "notice", { level: "info", message: "ok" });
     expect(formatTrace([...events, info], "error").map((l) => l.eventId)).toEqual(["r1:5"]);
     expect(formatTrace([...events, info], "agent").map((l) => l.eventId)).toContain("r1:8");
+  });
+});
+
+describe("工具状态分离", () => {
+  /** 构造带 toolCallId 的工具事件。 */
+  function toolEv(seq: number, type: string, id = "t1", extra: Record<string, unknown> = {}): AgentEvent {
+    return ev(seq, type as AgentEvent["type"], { toolCallId: id, name: "write", ...extra });
+  }
+
+  it("授权事件与执行事件分开记录", () => {
+    const seq = [
+      toolEv(1, "tool_approved", "t1", { mode: "once", reason: "awaiting approval" }),
+      toolEv(2, "tool_start", "t1", { turn: 0, args: {} }),
+      toolEv(3, "tool_end", "t1", { turn: 0, result: { content: "ok", isError: false }, durationMs: 5 }),
+    ];
+    expect(validateToolSequence(seq)).toEqual([]);
+    expect(formatTrace(seq, "tool").map((l) => l.label.trim())).toEqual([
+      "tool_approved", "tool_start", "tool_end",
+    ]);
+  });
+
+  it("被拒调用不得有 tool_end（但可有 tool_start，那是准备信号）", () => {
+    const rejected = [
+      toolEv(1, "tool_rejected", "t1", { reason: "user rejected", source: "human" }),
+    ];
+    expect(validateToolSequence(rejected)).toEqual([]);
+    // Pi 在 beforeToolCall 之前就发 tool_execution_start，被拒时 start 仍存在。
+    expect(validateToolSequence([
+      ...rejected,
+      toolEv(0, "tool_start", "t1", { turn: 0, args: {} }),
+    ])).toEqual([]);
+    expect(validateToolSequence([
+      ...rejected,
+      toolEv(2, "tool_end", "t1", { turn: 0, result: {}, durationMs: 0 }),
+    ])).toContain("t1: rejected call has tool_end");
+  });
+
+  it("开始/结束必须成对", () => {
+    expect(validateToolSequence([toolEv(1, "tool_start", "t1", { turn: 0, args: {} })])).toContain("t1: started call has no end");
+    expect(validateToolSequence([toolEv(1, "tool_end", "t1", { turn: 0, result: {}, durationMs: 0 })])).toContain("t1: ended call has no start");
+  });
+
+  it("同一调用不能既授权又拒绝", () => {
+    expect(validateToolSequence([
+      toolEv(1, "tool_approved", "t1", { mode: "once", reason: "x" }),
+      toolEv(2, "tool_rejected", "t1", { reason: "x", source: "human" }),
+    ])).toContain("t1: both approved and rejected");
+  });
+
+  it("非工具事件不参与校验", () => {
+    expect(validateToolSequence([ev(0, "run_start"), ev(1, "notice", { level: "info", message: "x" })])).toEqual([]);
   });
 });
 
