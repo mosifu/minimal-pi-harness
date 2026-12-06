@@ -1,4 +1,5 @@
 import { aggregateMetrics } from "../evaluation/metrics.js";
+import { renderHistory } from "./history.js";
 import { formatTrace, renderTrace, type TraceFilter } from "./trace.js";
 
 /**
@@ -35,6 +36,8 @@ export interface SlashDeps {
    * 无匹配会话时返回 undefined。
    */
   resumeLatest: () => { id: string; count: number } | undefined;
+  /** 读取指定会话的历史消息文本；供恢复时展示。 */
+  historyOf: (id: string) => import("@earendil-works/pi-agent-core").AgentMessage[];
   /** 列出可用模型；返回空表示无可用 provider。 */
   availableModels: () => string[];
   /** 切换模型；拒绝时抛错。 */
@@ -137,13 +140,19 @@ export async function executeSlashCommand(input: string, deps: SlashDeps): Promi
     case "/continue": {
       const found = deps.resumeLatest();
       if (!found) return ["当前目录还没有可恢复的会话。"];
-      return [`已接续最近的会话 ${found.id} (${found.count} 条消息)。`];
+      return [
+        `已接续最近的会话 ${found.id} (${found.count} 条消息)。`,
+        ...renderHistory(deps.historyOf(found.id)),
+      ];
     }
 
     case "/resume": {
       if (!argument) return executeSlashCommand("/sessions", deps);
       const count = deps.attachSession(argument);
-      return [`已恢复会话 ${argument} (${count} 条消息)。`];
+      return [
+        `已恢复会话 ${argument} (${count} 条消息)。`,
+        ...renderHistory(deps.historyOf(argument)),
+      ];
     }
 
     case "/model": {

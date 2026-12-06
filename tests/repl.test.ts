@@ -42,6 +42,7 @@ function makeDeps(lines: Array<string | null>, overrides: Partial<ReplDeps> = {}
     resetContext: () => runtime.agent.reset(),
     attachSession: () => 0,
     resumeLatest: () => undefined,
+    historyOf: () => [],
     availableModels: () => [],
     switchModel: async () => {},
     compact: async () => true,

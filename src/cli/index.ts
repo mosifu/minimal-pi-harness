@@ -12,6 +12,7 @@ import { CheckpointStore } from "../features/checkpoint.js";
 import { buildSystemPrompt } from "../features/project-memory.js";
 import { loadConfig, parseModelRef } from "../config/loader.js";
 import { SessionManager } from "../session/manager.js";
+import { renderHistory } from "./history.js";
 import { runRepl } from "./repl.js";
 import { SkillRegistry, createLoadSkillTool } from "../skills/registry.js";
 import { McpManager } from "../mcp/manager.js";
@@ -185,7 +186,9 @@ async function main(): Promise<number> {
     initialMessages = sessionManager.attach(sessionId).messages;
     process.stderr.write(`[session] attached ${sessionId} (${initialMessages.length} messages)\n`);
   } else if (argv.includes("--continue") || argv.includes("continue")) {
-    const found = sessionManager.latestForCwd(projectRoot);
+    // 必须排除空会话：用户启动后直接退出会留下只有 header 的会话，
+    // 它修改时间最新但没有任何对话可接续。
+    const found = sessionManager.previousForCwd(projectRoot);
     if (found) {
       initialMessages = sessionManager.attach(found).messages;
       process.stderr.write(`[session] resumed ${found} (${initialMessages.length} messages)\n`);
@@ -195,6 +198,12 @@ async function main(): Promise<number> {
   } else {
     const id = sessionManager.start(projectRoot, config.model ?? "unknown");
     process.stderr.write(`[session] new ${id}\n`);
+  }
+
+  // 恢复会话时先把历史对话展示出来；新会话无历史，不输出任何内容。
+  // 只在交互模式展示：一次性模式（-p）的 prompt 是新任务，不该混入历史。
+  if (prompt === undefined && initialMessages.length > 0) {
+    for (const line of renderHistory(initialMessages)) process.stdout.write(`${line}\n`);
   }
 
   const runtime = new TinyCodeRuntime({
@@ -336,6 +345,7 @@ async function main(): Promise<number> {
         runtime.agent.state.messages = loaded;
         return { id: found, count: loaded.length };
       },
+      historyOf: (id: string) => sessionManager.attach(id).messages,
       availableModels: () => [currentModelLabel],
       switchModel: async (ref: string) => {
         const parsed = parseModelRef(ref);

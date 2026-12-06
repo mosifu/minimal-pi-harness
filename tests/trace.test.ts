@@ -129,6 +129,7 @@ describe("/trace 命令", () => {
       planMode: false, permissionMode: "ask",
       startNewSession: () => "", resetContext: () => {}, attachSession: () => 0,
     resumeLatest: () => undefined,
+    historyOf: () => [],
       availableModels: () => [], switchModel: async () => {}, compact: async () => false,
       readEvents: () => events,
     });
@@ -144,6 +145,7 @@ describe("/trace 命令", () => {
       planMode: false, permissionMode: "ask",
       startNewSession: () => "", resetContext: () => {}, attachSession: () => 0,
     resumeLatest: () => undefined,
+    historyOf: () => [],
       availableModels: () => [], switchModel: async () => {}, compact: async () => false,
     };
     expect((await executeSlashCommand("/trace", { ...base, readEvents: () => [] }))[0]).toContain("还没有事件");

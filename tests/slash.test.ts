@@ -24,6 +24,7 @@ function makeDeps(overrides: Partial<SlashDeps> = {}): SlashDeps & { calls: stri
     resetContext: () => { calls.push("reset"); },
     attachSession: (id) => { calls.push(`attach:${id}`); return 7; },
     resumeLatest: () => { calls.push("resumeLatest"); return { id: "session-2", count: 12 }; },
+    historyOf: () => [],
     availableModels: () => ["dashscope/test", "mock/mock"],
     switchModel: async (ref) => { calls.push(`model:${ref}`); },
     compact: async () => { calls.push("compact"); return true; },
@@ -95,6 +96,7 @@ describe("斜杠命令执行", () => {
     expect(deps.calls).toContain("resumeLatest");
     expect(lines[0]).toContain("session-2");
     expect(lines[0]).toContain("12 条消息");
+    expect(lines).toContain("（该会话没有可展示的对话文本）");
   });
 
   it("/continue 无会话时给出提示", async () => {
