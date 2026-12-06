@@ -1,0 +1,89 @@
+
+================================================================
+[1] 创建会话并执行一次任务
+================================================================
+mock provider，无网络依赖。事件同步落盘到独立 JSONL。
+交互模式：输入任务，或 /help 查看命令。Ctrl+D 退出。
+> 我先查看一下项目结构，然后给出结论。
+● ls {}
+  ✓ . (12 dirs, 12 files)
+已完成只读巡检：项目包含 src、tests、docs 等目录。
+[completed] 13 product events
+> 已退出交互模式。
+[skills] discovered 1
+[mcp] 1/1 servers connected
+[session] new 01a2498d-6119-729a-948a-4de58df05229
+[minipi] Pi Agent 持有循环 · mode=ask · model=mock
+[usage] in=3075 out=14 tools=1 47ms
+
+================================================================
+[2] 恢复会话并观察执行链路
+================================================================
+--continue 复用同一会话；/trace 回放事件，含相对时间与工具参数。
+交互模式：输入任务，或 /help 查看命令。Ctrl+D 退出。
+> === Execution trace (13 events, filter=all) ===
+00:00.000  run_start          run started
+00:00.003    turn_start       turn 1
+00:00.015      message_delta  我先查看一下项目结构，然后给出结论。
+00:00.018      message_end    role=assistant
+00:00.019      tool_start     ls {}
+00:00.037      tool_end       ls ok · 0ms
+00:00.040    turn_end         turn 1 ended
+00:00.041    turn_start       turn 1
+00:00.042      message_delta  已完成只读巡检：项目包含 src、tests、docs 等目录。
+00:00.044      message_end    role=assistant
+00:00.046    turn_end         turn 1 ended
+00:00.047  usage_reported     in=3075 out=14 tools=1 47ms
+00:00.048  run_end            completed
+> 再见。
+已退出交互模式。
+[skills] discovered 1
+[mcp] 1/1 servers connected
+[session] resumed 01a2498d-6119-729a-948a-4de58df05229 (4 messages)
+[minipi] Pi Agent 持有循环 · mode=ask · model=mock
+
+================================================================
+[3] 查看运行指标
+================================================================
+/metrics 从事件日志计算成功率、token、耗时、工具分布。
+交互模式：输入任务，或 /help 查看命令。Ctrl+D 退出。
+> === Evaluation (1 runs) ===
+success rate      100.0% (1/1)
+tool failure rate 0.0% (1 calls)
+tool reject rate  0.0%
+turns             2
+tokens            in=3075 out=14
+avg duration      47ms
+warnings          0
+by tool           ls=1
+> 再见。
+已退出交互模式。
+[skills] discovered 1
+[mcp] 1/1 servers connected
+[session] resumed 01a2498d-6119-729a-948a-4de58df05229 (4 messages)
+[minipi] Pi Agent 持有循环 · mode=ask · model=mock
+
+================================================================
+[4] 会话列表
+================================================================
+/sessions 列出已保存会话。
+交互模式：输入任务，或 /help 查看命令。Ctrl+D 退出。
+> 01a2498d-6119-729a-948a-4de58df05229  2026-12-06 04:12  说收到 (4 msgs)
+> 再见。
+已退出交互模式。
+[skills] discovered 1
+[mcp] 1/1 servers connected
+[session] resumed 01a2498d-6119-729a-948a-4de58df05229 (4 messages)
+[minipi] Pi Agent 持有循环 · mode=ask · model=mock
+
+================================================================
+[5] 验证落盘数据
+================================================================
+直接读取事件文件，证明上面所有输出都来自真实事件。
+事件文件: 01a2498d-6119-729a-948a-4de58df05229.events.jsonl
+事件条数: 13
+runId: 01a2498d-6121-7a80-abc5-08acea8dc0f7
+类型序列: run_start → turn_start → message_delta → message_end → tool_start → tool_end → turn_end → turn_start → message_delta → message_end → turn_end → usage_reported → run_end
+首条 parentEventId: (无父，run 级事件)
+
+演示完成。临时会话目录: C:\Users\86151\AppData\Local\Temp\minipi-demo-MhI0nk
