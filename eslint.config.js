@@ -13,6 +13,16 @@ export default tseslint.config(
     },
   },
   {
+    // Windows shim runner 是 Node CommonJS，需要 require/process 全局。
+    files: ["scripts/windows-shims/*.cjs"],
+    languageOptions: {
+      globals: { require: "readonly", process: "readonly", module: "readonly", __dirname: "readonly" },
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
+  {
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": [

@@ -5,6 +5,31 @@
 
 ---
 
+## v0.9.4 — 2026-12-06 · 修复 Windows 代码页导致的命令路径乱码
+
+**主题**：`chcp 65001` 后 `minipi` 启动报 `Cannot find module`——批处理编码陷阱。
+
+### 根因
+
+`minipi.cmd` 曾以 GB2312 编码写入，且内含中文项目路径。
+Windows 的 `.cmd` 按当前控制台代码页解码：GBK 下正确，切到 UTF-8 后中文路径变乱码，
+Node 收到损坏路径。项目代码无缺陷。
+
+### 修法
+
+- `.cmd` / `.ps1` 改为**纯 ASCII + CRLF**，只写 node.exe 绝对路径与 runner 路径；
+- 中文路径移到 UTF-8 的 `minipi-runner.cjs`，由 Node 读取，与代码页无关；
+- 三个文件备份到 `scripts/windows-shims/`，换机器可复用；
+- `docs/从零开始使用.md` 补充"Windows 中文路径 + 代码页陷阱"章节；
+- `docs/修复文档.md` 记为 FIX-011。
+
+### 验证
+
+- 干净 PATH（无 node）+ UTF-8 代码页：`minipi --version` 与 `--help` 中文均正常；
+- 含中文路径的 `测试/` 目录跑 mock 任务：`[completed] 13 product events`。
+
+---
+
 ## v0.9.3 — 2026-12-06 · 全局命令启用说明
 
 **主题**：让用户像启动 Claude Code 那样，在终端输入 `minipi` 直接进入对话。
