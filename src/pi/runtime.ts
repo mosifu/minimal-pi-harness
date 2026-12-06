@@ -19,6 +19,7 @@ import {
 import type { TaggedError } from "../contracts/errors.js";
 import { PermissionManager } from "../permissions/manager.js";
 import { HookBus } from "../features/hooks.js";
+import { resolveApproval } from "../permissions/approval.js";
 import { CheckpointStore } from "../features/checkpoint.js";
 import { compactMessages, type CompactionResult, type Summarizer } from "../features/compaction.js";
 import { mapPiEvent, type MapperState } from "./event-mapper.js";
@@ -55,6 +56,8 @@ export interface RuntimeOptions {
   /** 恢复的历史消息；构造时注入 Agent transcript。 */
   initialMessages?: AgentMessage[];
   hasHuman?: boolean;
+  /** 人工审批回调；提供即表示有人工在场，ask 决策会转交它。 */
+  approve?: import("../permissions/approval.js").Approver;
   keepRecentMessages?: number;
   /** 自动压缩的 token 阈值；不设则用 60_000。 */
   compactAboveTokens?: number;
@@ -250,10 +253,23 @@ export class TinyCodeRuntime {
     const args = (context.args ?? {}) as Record<string, unknown>;
     await this.options.hooks.emit("PreToolUse", { toolName: name, args });
 
-    const decision = this.options.permissions.check(name, args, this.options.hasHuman ?? false);
-    if (decision.action === "deny") {
-      return { block: true, reason: `Permission denied: ${decision.reason}` };
+    const hasHuman = Boolean(this.options.approve) || (this.options.hasHuman ?? false);
+    const decision = this.options.permissions.check(name, args, hasHuman);
+    let answer: import("../permissions/approval.js").ApprovalDecision | null | undefined;
+    if (decision.action === "ask") {
+      // 审批在工具执行前等待；回调缺失时 check 已返回 deny，不会走到这里。
+      answer = await this.options.approve?.({
+        toolCallId: context.toolCall.id,
+        toolName: name,
+        args,
+        reason: decision.reason,
+      });
     }
+    const final = resolveApproval(decision.action, answer);
+    if (final !== "allow") {
+      return { block: true, reason: `Permission denied: ${final === "ask" ? decision.reason : "user rejected"}` };
+    }
+    if (answer === "always") this.options.permissions.remember(name);
     if (name === "edit" && typeof args.path === "string") {
       this.options.checkpoints.capture(context.toolCall.id, [args.path]);
     }
