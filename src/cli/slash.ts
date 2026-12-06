@@ -1,0 +1,172 @@
+/**
+ * 斜杠命令解析与执行。
+ *
+ * 设计：解析是纯函数（可确定性测试），副作用通过 `SlashDeps` 注入。
+ * 这样命令系统既不依赖 readline，也不依赖具体 CLI 装配。
+ */
+
+/** 斜杠命令的执行依赖；由 CLI 装配。 */
+export interface SlashDeps {
+  /** 当前会话 id，可为空。 */
+  sessionId?: string;
+  /** 当前模型标识。 */
+  model: string;
+  /** 会话摘要列表。 */
+  sessions: Array<{ id: string; modifiedAt: string; messageCount: number; title?: string }>;
+  /** 已发现技能名称。 */
+  skills: string[];
+  /** MCP 状态行。 */
+  mcpStatuses: string[];
+  /** 是否 plan 模式。 */
+  planMode: boolean;
+  /** 权限模式。 */
+  permissionMode: string;
+  /** 新建会话，返回新 id。 */
+  startNewSession: () => string;
+  /** 清空当前 Agent 上下文。 */
+  resetContext: () => void;
+  /** 附件会话，返回载入的消息数。 */
+  attachSession: (id: string) => number;
+  /** 列出可用模型；返回空表示无可用 provider。 */
+  availableModels: () => string[];
+  /** 切换模型；拒绝时抛错。 */
+  switchModel: (ref: string) => Promise<void>;
+  /** 手动触发压缩；返回是否发生压缩。 */
+  compact: () => Promise<boolean>;
+  /** 请求退出交互循环；由 REPL 注入。独立调用时可省略。 */
+  requestExit?: () => void;
+}
+
+/** 命令解析结果。 */
+export interface ParsedCommand {
+  /** 命令名（小写，含前导斜杠）；非斜杠输入返回 undefined。 */
+  name?: string;
+  /** 命令后的参数字符串（已 trim）。 */
+  argument: string;
+}
+
+/**
+ * 解析一行输入。
+ *
+ * @param input 用户输入。
+ * @returns 命令名与参数；普通文本返回 `{ argument: 原文 }`。
+ */
+export function parseCommand(input: string): ParsedCommand {
+  const trimmed = input.trim();
+  if (!trimmed.startsWith("/")) return { argument: trimmed };
+  const [name = "", ...rest] = trimmed.split(/\s+/);
+  return { name: name.toLowerCase(), argument: rest.join(" ").trim() };
+}
+
+/** 帮助文本；每个命令一行，第一列用于提取命令名。 */
+export const HELP_LINES: readonly string[] = [
+  "/help              显示本帮助",
+  "/new               开始新会话",
+  "/clear             清空当前上下文（保留会话）",
+  "/resume [id]       恢复会话；省略 id 时列出全部",
+  "/sessions          列出已保存的会话",
+  "/model [ref]       切换模型；省略 ref 时列出可用模型",
+  "/skills            列出已发现的技能",
+  "/mcp               显示 MCP 服务器状态",
+  "/compact           手动触发上下文压缩",
+  "/status            显示当前会话与配置状态",
+  "/exit              退出交互模式",
+];
+
+/** 从帮助文本中提取命令名集合。 */
+export const COMMAND_NAMES: ReadonlySet<string> = new Set(
+  HELP_LINES.map((line) => line.split(/\s+/)[0]!),
+);
+
+/**
+ * 执行一条斜杠命令。
+ *
+ * Flow: 解析 → 分派 → 调用注入依赖 → 返回可显示的行。
+ * 副作用：全部通过 `deps`；本函数只编排。
+ * 失败方式：依赖抛错时转为 `错误: ...` 文本行，不中断 REPL。
+ *
+ * @param input 用户输入的一行。
+ * @param deps  执行依赖。
+ * @returns 供终端显示的字符串数组。
+ */
+export async function executeSlashCommand(input: string, deps: SlashDeps): Promise<string[]> {
+  const { name, argument } = parseCommand(input);
+  if (!name) return [];
+
+  switch (name) {
+    case "/help":
+      return [...HELP_LINES];
+
+    case "/exit":
+      deps.requestExit?.();
+      return ["再见。"];
+
+    case "/new": {
+      const id = deps.startNewSession();
+      deps.resetContext();
+      // 只截长 id（UUID）；短 id 截断会丢失可辨识信息。
+      const shown = id.length > 8 ? id.slice(0, 8) : id;
+      return [`已开始新会话 ${shown}。`];
+    }
+
+    case "/clear":
+      deps.resetContext();
+      return ["当前上下文已清空（会话仍保留）。"];
+
+    case "/sessions": {
+      const list = deps.sessions;
+      if (list.length === 0) return ["还没有会话。"];
+      return list.slice(0, 20).map((s) =>
+        `${s.id}  ${s.modifiedAt.slice(0, 16).replace("T", " ")}  ${s.title ?? "(无标题)"} (${s.messageCount} msgs)`,
+      );
+    }
+
+    case "/resume": {
+      if (!argument) return executeSlashCommand("/sessions", deps);
+      const count = deps.attachSession(argument);
+      return [`已恢复会话 ${argument} (${count} 条消息)。`];
+    }
+
+    case "/model": {
+      if (!argument) {
+        const models = deps.availableModels();
+        return models.length === 0
+          ? ["没有检测到已配置密钥的 provider。"]
+          : [`当前模型: ${deps.model}`, ...models.map((m) => `  ${m}`)];
+      }
+      try {
+        await deps.switchModel(argument);
+        return [`模型已切换为 ${argument}（下次 prompt 生效）。`];
+      } catch (cause) {
+        return [`错误: ${cause instanceof Error ? cause.message : String(cause)}`];
+      }
+    }
+
+    case "/skills":
+      return deps.skills.length === 0
+        ? ["没有发现技能。"]
+        : [`已发现 ${deps.skills.length} 个技能: ${deps.skills.join(", ")}`];
+
+    case "/mcp":
+      return deps.mcpStatuses.length === 0
+        ? ["没有配置 MCP 服务器。"]
+        : deps.mcpStatuses;
+
+    case "/compact": {
+      const done = await deps.compact();
+      return [done ? "已压缩旧消息。" : "上下文未超过阈值，无需压缩。"];
+    }
+
+    case "/status":
+      return [
+        `会话: ${deps.sessionId ?? "无"}`,
+        `模型: ${deps.model}`,
+        `权限模式: ${deps.permissionMode}${deps.planMode ? " (plan)" : ""}`,
+        `技能: ${deps.skills.length}`,
+        `MCP: ${deps.mcpStatuses.length}`,
+      ];
+
+    default:
+      return [`未知命令: ${name}。输入 /help 查看可用命令。`];
+  }
+}

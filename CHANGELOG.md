@@ -5,6 +5,41 @@
 
 ---
 
+## v0.7.0 — 2026-12-06 · 交互式 REPL 与斜杠命令
+
+**主题**：解决"终端每次输入都是新对话"的基础体验缺陷。
+**用户决策纠正**：此前移除全屏 TUI；现明确基础体验必须做，但采用 REPL 而非全屏渲染。
+
+### 新增
+
+- `src/cli/repl.ts`：交互式会话循环。用 readline 事件队列兼容 TTY 与管道输入；
+  同一 runtime 反复 prompt，上下文跨轮延续；订阅只注册一次。
+- `src/cli/slash.ts`：11 条斜杠命令（`/help /new /clear /resume /sessions /model
+  /skills /mcp /compact /status /exit`）。解析为纯函数，副作用通过 `SlashDeps` 注入。
+- `docs/交互模式与斜杠命令.md`：方案取舍、结构、边界。
+- `tests/slash.test.ts` 15 条、`tests/repl.test.ts` 8 条。
+
+### 变更
+
+- `src/cli/index.ts`：无 `-p` 参数改为进入交互模式（此前用固定 prompt 跑一次就退出）；
+  一次性模式行为保持不变。
+- `src/pi/runtime.ts`：新增 `compactNow()` / `messageCount` / `setModel()` 供命令调用。
+- README/TINY/CONTRACT_NOTES/实施文档：区分"全屏渲染 TUI 仍不做"与"交互 REPL 已做"。
+
+### 验证
+
+- 测试 **102 → 125 条**，四门禁全绿。
+- 端到端斜杠命令：`/help` `/status` `/exit` 正常输出并退出。
+- 真实模型多轮上下文：第一轮"收到"，第二轮正确回答"张三"——证明第二轮记住了第一轮。
+- 证据：`test-artifacts/EV-REPL-E2E.txt`、`EV-REPL-CONTEXT.txt`。
+
+### 边界
+
+- 非 TTY 管道下 readline 回显输入会与程序输出交错；真实 TTY 无此问题。
+- 交互模式未接人工审批回调，ASK 仍被拒——这是下一步最值得做的功能。
+
+---
+
 ## v0.6.2 — 2026-12-05 · 安全闭环收尾：bash 越界读
 
 **主题**：补齐 FIX-009 的另一半——堵住 bash 白名单的越界读（QA 风险 R5）。

@@ -1,0 +1,112 @@
+import { describe, expect, it, vi } from "vitest";
+import type { AgentEvent } from "../src/contracts/events.js";
+import { runRepl, type ReplDeps } from "../src/cli/repl.js";
+import type { SlashDeps } from "../src/cli/slash.js";
+
+/** 构造最小 runtime stub；只实现 REPL 用到的接口。 */
+function makeRuntime() {
+  const prompts: string[] = [];
+  const rendered: AgentEvent[] = [];
+  const runtime = {
+    prompt: async (text: string) => {
+      prompts.push(text);
+      return { status: "completed" as const, eventCount: 3 };
+    },
+    compactNow: async () => true,
+    subscribe: vi.fn(() => () => {}),
+    agent: {
+      reset: vi.fn(),
+      state: { messages: [] as unknown[] },
+    },
+    setModel: vi.fn(),
+    messageCount: 0,
+  };
+  return { runtime, prompts, rendered };
+}
+
+function makeDeps(lines: Array<string | null>, overrides: Partial<ReplDeps> = {}) {
+  const { runtime, prompts } = makeRuntime();
+  const output: string[] = [];
+  let index = 0;
+  const slash: SlashDeps = {
+    sessionId: "s1",
+    model: "mock/mock",
+    sessions: [],
+    skills: [],
+    mcpStatuses: [],
+    planMode: false,
+    permissionMode: "ask",
+    startNewSession: () => "new-id",
+    resetContext: () => runtime.agent.reset(),
+    attachSession: () => 0,
+    availableModels: () => [],
+    switchModel: async () => {},
+    compact: async () => true,
+    requestExit: () => {},
+  };
+  const deps: ReplDeps = {
+    runtime: runtime as never,
+    render: () => {},
+    slash,
+    readLine: async () => lines[index++] ?? null,
+    output: (line) => output.push(line),
+    ...overrides,
+  };
+  return { deps, runtime, prompts, output };
+}
+
+describe("交互式 REPL", () => {
+  it("多轮输入复用同一 runtime", async () => {
+    const { deps, prompts } = makeDeps(["第一轮", "第二轮", null]);
+    await runRepl(deps);
+    expect(prompts).toEqual(["第一轮", "第二轮"]);
+  });
+
+  it("空行被跳过，不调用 prompt", async () => {
+    const { deps, prompts } = makeDeps(["", "   ", "有效", null]);
+    await runRepl(deps);
+    expect(prompts).toEqual(["有效"]);
+  });
+
+  it("斜杠命令不进入模型 prompt", async () => {
+    const { deps, prompts, output } = makeDeps(["/help", "/status", null]);
+    await runRepl(deps);
+    expect(prompts).toEqual([]);
+    expect(output.join("\n")).toContain("/exit");
+    expect(output.join("\n")).toContain("mock/mock");
+  });
+
+  it("/exit 终止循环", async () => {
+    const { deps, prompts } = makeDeps(["/exit", "不该被调用"]);
+    await runRepl(deps);
+    expect(prompts).toEqual([]);
+  });
+
+  it("读取返回 null（Ctrl+D）正常退出", async () => {
+    const { deps, output } = makeDeps([null]);
+    await runRepl(deps);
+    expect(output.at(-1)).toBe("已退出交互模式。");
+  });
+
+  it("读取抛错时不崩溃，仍走退出清理", async () => {
+    const { deps, output } = makeDeps([], {
+      readLine: async () => { throw new Error("stdin closed"); },
+    });
+    await runRepl(deps);
+    expect(output.at(-1)).toBe("已退出交互模式。");
+  });
+
+  it("每轮输出执行状态", async () => {
+    const { deps, output } = makeDeps(["问题", null]);
+    await runRepl(deps);
+    expect(output.join("\n")).toContain("[completed] 3 product events");
+  });
+
+  it("订阅只注册一次，避免事件重复渲染", async () => {
+    const { deps } = makeDeps(["a", "b", "c", null]);
+    const subscribe = vi.fn(() => () => {});
+    (deps.runtime as unknown as { subscribe: typeof subscribe }).subscribe = subscribe;
+    await runRepl(deps);
+    expect(subscribe).toHaveBeenCalledTimes(1);
+  });
+});

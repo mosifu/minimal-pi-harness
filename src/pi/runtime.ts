@@ -178,6 +178,44 @@ export class TinyCodeRuntime {
     this.status = "aborted";
   }
 
+  /**
+   * 手动触发一次上下文压缩，供 `/compact` 调用。
+   *
+   * 与自动压缩共用同一个压缩器，但忽略 token 阈值——
+   * 用户显式要求时必须压缩。失败降级为占位摘要，不抛错。
+   *
+   * @returns 是否实际发生压缩。
+   */
+  async compactNow(): Promise<boolean> {
+    const messages = this.agent.state.messages;
+    const summarizer = this.options.summarizer ?? (async () => {
+      throw new Error("no summarizer configured");
+    });
+    const { messages: compacted, result } = await compactMessages(
+      messages,
+      { compactAboveTokens: 0, keepRecentMessages: this.options.keepRecentMessages },
+      summarizer,
+    );
+    if (!result.compacted) return false;
+    this.agent.state.messages = compacted;
+    this.options.onCompaction?.(result);
+    return true;
+  }
+
+  /** 当前 Agent 消息数；供 `/status` 显示。 */
+  get messageCount(): number {
+    return this.agent.state.messages.length;
+  }
+
+  /**
+   * 切换后续轮次使用的模型。
+   *
+   * @param model 已解析的 Pi 模型对象。
+   */
+  setModel(model: Model<any>): void {
+    this.agent.state.model = model;
+  }
+
   private lastAssistantText = "";
 
   /** 槽位 2：投影上下文。超阈值时调用 LLM 摘要旧消息，失败降级为占位摘要。 */

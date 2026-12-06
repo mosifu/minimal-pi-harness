@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import {
+  COMMAND_NAMES,
+  executeSlashCommand,
+  HELP_LINES,
+  parseCommand,
+  type SlashDeps,
+} from "../src/cli/slash.js";
+
+function makeDeps(overrides: Partial<SlashDeps> = {}): SlashDeps & { calls: string[] } {
+  const calls: string[] = [];
+  return {
+    sessionId: "session-1",
+    model: "dashscope/test",
+    sessions: [
+      { id: "session-1", modifiedAt: "2026-12-06T10:00:00Z", messageCount: 4, title: "first" },
+      { id: "session-2", modifiedAt: "2026-12-05T09:00:00Z", messageCount: 12 },
+    ],
+    skills: ["code-review"],
+    mcpStatuses: ["connected\ttest-mcp\t2 tools"],
+    planMode: false,
+    permissionMode: "ask",
+    startNewSession: () => { calls.push("new"); return "01a24fff-1234-789a-bcde-000000000001"; },
+    resetContext: () => { calls.push("reset"); },
+    attachSession: (id) => { calls.push(`attach:${id}`); return 7; },
+    availableModels: () => ["dashscope/test", "mock/mock"],
+    switchModel: async (ref) => { calls.push(`model:${ref}`); },
+    compact: async () => { calls.push("compact"); return true; },
+    requestExit: () => { calls.push("exit"); },
+    ...overrides,
+    calls,
+  };
+}
+
+describe("斜杠命令解析", () => {
+  it("普通文本不解析为命令", () => {
+    expect(parseCommand("hello world")).toEqual({ argument: "hello world" });
+    expect(parseCommand("  spaced  ")).toEqual({ argument: "spaced" });
+  });
+
+  it("命令名小写化，参数与命令分离", () => {
+    expect(parseCommand("/HELP")).toEqual({ name: "/help", argument: "" });
+    expect(parseCommand("/resume  session-2  ")).toEqual({ name: "/resume", argument: "session-2" });
+    expect(parseCommand("/model dashscope/foo")).toEqual({ name: "/model", argument: "dashscope/foo" });
+  });
+
+  it("帮助文本覆盖所有已实现命令", () => {
+    expect(COMMAND_NAMES.size).toBe(11);
+    for (const name of COMMAND_NAMES) expect(name.startsWith("/")).toBe(true);
+    expect(HELP_LINES.every((line) => line.startsWith("/"))).toBe(true);
+  });
+});
+
+describe("斜杠命令执行", () => {
+  it("/help 返回全部帮助行", async () => {
+    const lines = await executeSlashCommand("/help", makeDeps());
+    expect(lines).toEqual([...HELP_LINES]);
+  });
+
+  it("/exit 请求退出", async () => {
+    const deps = makeDeps();
+    expect(await executeSlashCommand("/exit", deps)).toEqual(["再见。"]);
+    expect(deps.calls).toContain("exit");
+  });
+
+  it("/new 新建会话并清空上下文", async () => {
+    const deps = makeDeps();
+    const lines = await executeSlashCommand("/new", deps);
+    expect(lines[0]).toContain("01a24fff");
+    expect(deps.calls).toEqual(["new", "reset"]);
+  });
+
+  it("/clear 只清空上下文，不新建会话", async () => {
+    const deps = makeDeps();
+    await executeSlashCommand("/clear", deps);
+    expect(deps.calls).toEqual(["reset"]);
+  });
+
+  it("/sessions 与 /resume 无参数列出会话", async () => {
+    const deps = makeDeps();
+    const lines = await executeSlashCommand("/sessions", deps);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain("first");
+    const resumeLines = await executeSlashCommand("/resume", deps);
+    expect(resumeLines).toEqual(lines);
+  });
+
+  it("/resume 带 id 时附件会话", async () => {
+    const deps = makeDeps();
+    const lines = await executeSlashCommand("/resume session-2", deps);
+    expect(lines[0]).toContain("7 条消息");
+    expect(deps.calls).toEqual(["attach:session-2"]);
+  });
+
+  it("/model 无参数列出可用模型，带参数切换", async () => {
+    const deps = makeDeps();
+    const listed = await executeSlashCommand("/model", deps);
+    expect(listed[0]).toContain("dashscope/test");
+    expect(listed).toHaveLength(3);
+    const switched = await executeSlashCommand("/model mock/mock", deps);
+    expect(switched[0]).toContain("mock/mock");
+    expect(deps.calls).toEqual(["model:mock/mock"]);
+  });
+
+  it("/model 切换失败转为错误行，不抛出", async () => {
+    const deps = makeDeps({
+      switchModel: async () => { throw new Error("unknown model"); },
+    });
+    const lines = await executeSlashCommand("/model bad/model", deps);
+    expect(lines[0]).toContain("错误: unknown model");
+  });
+
+  it("/skills /mcp /status 输出状态", async () => {
+    const deps = makeDeps();
+    expect((await executeSlashCommand("/skills", deps))[0]).toContain("code-review");
+    expect((await executeSlashCommand("/mcp", deps))[0]).toContain("test-mcp");
+    const status = await executeSlashCommand("/status", deps);
+    expect(status.join(" ")).toContain("session-1");
+    expect(status.join(" ")).toContain("ask");
+  });
+
+  it("/compact 调用压缩器", async () => {
+    const deps = makeDeps();
+    const lines = await executeSlashCommand("/compact", deps);
+    expect(lines[0]).toContain("已压缩");
+    expect(deps.calls).toEqual(["compact"]);
+  });
+
+  it("未知命令给出可行动提示", async () => {
+    const lines = await executeSlashCommand("/unknown", makeDeps());
+    expect(lines[0]).toContain("未知命令");
+    expect(lines[0]).toContain("/help");
+  });
+
+  it("非斜杠输入返回空数组", async () => {
+    expect(await executeSlashCommand("普通问题", makeDeps())).toEqual([]);
+  });
+});

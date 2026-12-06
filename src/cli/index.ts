@@ -10,6 +10,7 @@ import { CheckpointStore } from "../features/checkpoint.js";
 import { buildSystemPrompt } from "../features/project-memory.js";
 import { loadConfig, parseModelRef } from "../config/loader.js";
 import { SessionManager } from "../session/manager.js";
+import { runRepl } from "./repl.js";
 import { SkillRegistry, createLoadSkillTool } from "../skills/registry.js";
 import { McpManager } from "../mcp/manager.js";
 import { mcpToolsToAgentTools } from "../mcp/adapter.js";
@@ -57,10 +58,11 @@ async function main(): Promise<number> {
   }
 
   const promptIndex = argv.findIndex((arg) => arg === "-p" || arg === "--print");
+  // 无 -p 时进入交互 REPL；只有显式给 prompt 才是一次性模式。
   const prompt =
     promptIndex >= 0 && argv[promptIndex + 1]
       ? argv[promptIndex + 1]!
-      : "Explain the structure of this project.";
+      : undefined;
 
   const planMode = argv.includes("--plan");
   const modeArg = argv.indexOf("--permission-mode");
@@ -172,7 +174,7 @@ async function main(): Promise<number> {
   // 会话生命周期：--continue 找当前目录最新会话，--session 指定 id，否则新建。
   let initialMessages: import("@earendil-works/pi-agent-core").AgentMessage[] = [];
   const sessionArgIndex = argv.indexOf("--session");
-  const sessionId = sessionArgIndex >= 0 ? argv[sessionArgIndex + 1] : undefined;
+  let sessionId: string | undefined = sessionArgIndex >= 0 ? argv[sessionArgIndex + 1] : undefined;
   if (sessionId) {
     initialMessages = sessionManager.attach(sessionId).messages;
     process.stderr.write(`[session] attached ${sessionId} (${initialMessages.length} messages)\n`);
@@ -245,15 +247,57 @@ async function main(): Promise<number> {
     },
   });
 
-  runtime.subscribe((event: AgentEvent) => render(event));
+  let currentModelLabel = wantMock ? "mock" : `${config.provider ?? "auto"}/${config.model ?? "default"}`;
   process.stderr.write(
-    `[minipi] Pi Agent 持有循环 · mode=${mode} · model=${wantMock ? "mock" : `${config.provider ?? "auto"}/${config.model ?? "default"}`}\n`,
+    `[minipi] Pi Agent 持有循环 · mode=${mode} · model=${currentModelLabel}\n`,
   );
 
-  const outcome = await runtime.prompt(prompt);
+  // 一次性模式（-p）：跑完即退出，保持原有行为。
+  if (prompt !== undefined) {
+    runtime.subscribe((event: AgentEvent) => render(event));
+    const outcome = await runtime.prompt(prompt);
+    await mcp.shutdown();
+    process.stdout.write(`\n[${outcome.status}] ${outcome.eventCount} product events\n`);
+    return outcome.status === "completed" ? 0 : 1;
+  }
+
+  // 交互模式：同一个 runtime 反复 prompt，上下文跨轮延续。
+  await runRepl({
+    runtime,
+    render,
+    slash: {
+      get sessionId() { return sessionId; },
+      get model() { return currentModelLabel; },
+      sessions: sessionManager.list(),
+      skills: skills.list().map((s) => s.name),
+      mcpStatuses: mcp.statuses().map((s) => `${s.status}\t${s.name}\t${s.toolCount} tools`),
+      planMode,
+      permissionMode: mode,
+      startNewSession: () => {
+        const id = sessionManager.start(projectRoot, currentModelLabel);
+        sessionId = id;
+        return id;
+      },
+      resetContext: () => runtime.agent.reset(),
+      attachSession: (id: string) => {
+        const loaded = sessionManager.attach(id).messages;
+        sessionId = id;
+        runtime.agent.reset();
+        runtime.agent.state.messages = loaded;
+        return loaded.length;
+      },
+      availableModels: () => [currentModelLabel],
+      switchModel: async (ref: string) => {
+        const parsed = parseModelRef(ref);
+        const next = await models.resolve(parsed);
+        runtime.setModel(next);
+        currentModelLabel = `${parsed.provider ?? "auto"}/${parsed.model ?? "default"}`;
+      },
+      compact: () => runtime.compactNow(),
+    },
+  });
   await mcp.shutdown();
-  process.stdout.write(`\n[${outcome.status}] ${outcome.eventCount} product events\n`);
-  return outcome.status === "completed" ? 0 : 1;
+  return 0;
 }
 
 function render(event: AgentEvent): void {

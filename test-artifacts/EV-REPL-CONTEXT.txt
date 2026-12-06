@@ -1,0 +1,20 @@
+﻿node : [skills] discovered 1
+所在位置 行:666 字符: 324
++ ... 我叫什么名字？只回答名字。`n/exit`n"; $lines | node dist\cli\index.js 2>&1 | Out-F ...
++                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([skills] discovered 1:String) [], 
+    RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[mcp] 1/1 servers connected
+[session] new 01a24947-224f-72bb-adcf-72f11aff868f
+[minipi] Pi Agent 持有循环 · mode=ask · model=dashscope/deepseek-v4.1-flash-1017
+交互模式：输入任务，或 /help 查看命令。Ctrl+D 退出。
+[usage] in=39 out=130 tools=0 1840ms
+> 收到
+[completed] 7 product events
+[usage] in=180 out=3 tools=0 614ms
+> 张三
+[completed] 7 product events
+> 再见。
+已退出交互模式。
