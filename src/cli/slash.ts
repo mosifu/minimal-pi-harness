@@ -1,3 +1,4 @@
+import { aggregateMetrics } from "../evaluation/metrics.js";
 import { formatTrace, renderTrace, type TraceFilter } from "./trace.js";
 
 /**
@@ -74,6 +75,7 @@ export const HELP_LINES: readonly string[] = [
   "/mcp               显示 MCP 服务器状态",
   "/compact           手动触发上下文压缩",
   "/trace [filter]    回放执行事件链；filter=all|llm|tool|agent|error",
+  "/metrics           显示当前会话的运行指标",
   "/status            显示当前会话与配置状态",
   "/exit              退出交互模式",
 ];
@@ -170,6 +172,23 @@ export async function executeSlashCommand(input: string, deps: SlashDeps): Promi
       const lines = formatTrace(events, filter);
       if (lines.length === 0) return [`没有匹配 ${filter} 的事件。`];
       return [`=== Execution trace (${lines.length} events, filter=${filter}) ===`, ...renderTrace(lines)];
+    }
+
+    case "/metrics": {
+      const m = aggregateMetrics(deps.readEvents());
+      if (m.runs === 0) return ["还没有可评估的运行记录。"];
+      const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
+      return [
+        `=== Evaluation (${m.runs} runs) ===`,
+        `success rate      ${pct(m.successRate)} (${m.completed}/${m.completed + m.failed + m.aborted})`,
+        `tool failure rate ${pct(m.toolFailureRate)} (${m.totalToolCalls} calls)`,
+        `tool reject rate  ${pct(m.toolRejectionRate)}`,
+        `turns             ${m.totalTurns}`,
+        `tokens            in=${m.totalInputTokens} out=${m.totalOutputTokens}`,
+        `avg duration      ${Math.round(m.avgDurationMs)}ms`,
+        `warnings          ${m.totalWarnings}`,
+        `by tool           ${Object.entries(m.byTool).map(([k, v]) => `${k}=${v}`).join(", ") || "-"}`,
+      ];
     }
 
     case "/status":

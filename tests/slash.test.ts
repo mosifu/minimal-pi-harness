@@ -46,7 +46,8 @@ describe("斜杠命令解析", () => {
   });
 
   it("帮助文本覆盖所有已实现命令", () => {
-    expect(COMMAND_NAMES.size).toBe(12);
+    expect(COMMAND_NAMES.size).toBe(13);
+    expect(COMMAND_NAMES.has("/metrics")).toBe(true);
     expect(COMMAND_NAMES.has("/trace")).toBe(true);
     for (const name of COMMAND_NAMES) expect(name.startsWith("/")).toBe(true);
     expect(HELP_LINES.every((line) => line.startsWith("/"))).toBe(true);
@@ -126,6 +127,26 @@ describe("斜杠命令执行", () => {
     const lines = await executeSlashCommand("/compact", deps);
     expect(lines[0]).toContain("已压缩");
     expect(deps.calls).toEqual(["compact"]);
+  });
+
+  it("/metrics 从事件计算并输出指标", async () => {
+    const events = [
+      { eventId: "r1:0", runId: "r1", sessionId: "s1", sequence: 0, at: 1000, type: "run_start" },
+      { eventId: "r1:1", runId: "r1", sessionId: "s1", sequence: 1, at: 1100, type: "tool_end", name: "read", toolCallId: "t1", result: { content: "ok", isError: false }, durationMs: 5 },
+      { eventId: "r1:2", runId: "r1", sessionId: "s1", sequence: 2, at: 1200, type: "usage_reported", usage: { inputTokens: 50, outputTokens: 10 }, toolCalls: 1, durationMs: 200, model: "mock" },
+      { eventId: "r1:3", runId: "r1", sessionId: "s1", sequence: 3, at: 1400, type: "run_end", status: "completed", resultText: "done" },
+    ];
+    const deps = makeDeps({ readEvents: () => events as never });
+    const lines = await executeSlashCommand("/metrics", deps);
+    expect(lines[0]).toContain("1 runs");
+    expect(lines.join("\n")).toContain("100.0%");
+    expect(lines.join("\n")).toContain("in=50 out=10");
+    expect(lines.join("\n")).toContain("read=1");
+  });
+
+  it("/metrics 无事件时给出提示", async () => {
+    const lines = await executeSlashCommand("/metrics", makeDeps());
+    expect(lines[0]).toContain("还没有可评估");
   });
 
   it("未知命令给出可行动提示", async () => {
