@@ -100,6 +100,13 @@ npm run build
 - `docs/工具状态与取消传播.md`：Approve ≠ Completed 与 SIGINT 处理。
 - `docs/Agent评估中心.md`：指标口径、数据集回归与版本对比。
 
+**求职材料**（按阅读顺序）：
+
+1. `demo/README.md` + `demo/run-demo.mjs`：五分钟演示脚本，一条命令可复现
+2. `docs/架构设计文档.md`：分层、槽位、事件模型、存储与安全边界
+3. `docs/技术决策记录.md`：8 条 ADR，含为什么不做的判断
+4. `docs/性能与可靠性报告.md`：实测门禁、覆盖率、稳定性与 NOT RUN 项
+
 ## 当前状态
 
 已实现：Pi 架构、七件工具、权限闸门、Hooks、Plan Mode、Checkpoint、TINY.md 项目记忆、JSONL 会话与恢复、真实模型接入、mock 端到端演示。
