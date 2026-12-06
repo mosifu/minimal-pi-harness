@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
+import type { AgentEvent } from "../contracts/events.js";
 
 /**
  * 会话封面（文件第一行）。
@@ -49,6 +50,16 @@ export class SessionStorage {
     return path.join(this.dir, `${id.replace(/[^a-zA-Z0-9_-]/g, "_")}.jsonl`);
   }
 
+  /**
+   * 事件日志的独立文件。
+   *
+   * 必须与消息文件分开：setTitle() 会原子重写消息文件，
+   * 事件写在同一个文件里会被静默抹掉。
+   */
+  private eventFileOf(id: string): string {
+    return path.join(this.dir, `${id.replace(/[^a-zA-Z0-9_-]/g, "_")}.events.jsonl`);
+  }
+
   init(): void {
     fs.mkdirSync(this.dir, { recursive: true });
   }
@@ -81,6 +92,41 @@ export class SessionStorage {
     this.init();
     const record: SessionRecord = { type: "message", message };
     fs.appendFileSync(this.fileOf(id), `${JSON.stringify(record)}\n`, "utf8");
+  }
+
+  /** 追加一条产品级事件；坏行不影响后续读取。 */
+  appendEvent(id: string, event: AgentEvent): void {
+    this.init();
+    fs.appendFileSync(this.eventFileOf(id), `${JSON.stringify(event)}\n`, "utf8");
+  }
+
+  /**
+   * 读取事件日志；跳过坏行与重复 eventId。
+   *
+   * 幂等按 eventId 去重：进程在 append 中途崩溃时，
+   * 恢复后重放不会把同一事件算两次。
+   */
+  loadEvents(id: string): AgentEvent[] {
+    let raw: string;
+    try {
+      raw = fs.readFileSync(this.eventFileOf(id), "utf8");
+    } catch {
+      return [];
+    }
+    const events: AgentEvent[] = [];
+    const seen = new Set<string>();
+    for (const line of raw.split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        const event = JSON.parse(line) as AgentEvent;
+        if (!event.eventId || seen.has(event.eventId)) continue;
+        seen.add(event.eventId);
+        events.push(event);
+      } catch {
+        continue;
+      }
+    }
+    return events;
   }
 
   exists(id: string): boolean {

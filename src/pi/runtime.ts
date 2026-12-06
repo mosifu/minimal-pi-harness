@@ -325,6 +325,8 @@ export class TinyCodeRuntime {
     if (body.type === "turn_start") this.currentTurnEventId = eventId;
     if (body.type === "turn_end") this.currentTurnEventId = undefined;
     this.eventCount += 1;
+    // 事件落盘与订阅者平行；落盘失败由 SessionManager 吞掉，不影响 UI。
+    this.options.session?.recordEvent(event);
     for (const listener of this.subscribers) {
       try {
         listener(event);

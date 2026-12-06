@@ -1,5 +1,6 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import { uuidv7 } from "@earendil-works/pi-ai";
+import type { AgentEvent } from "../contracts/events.js";
 import { SessionStorage, type SessionSummary } from "./storage.js";
 
 /**
@@ -11,6 +12,8 @@ export class SessionManager {
   readonly storage: SessionStorage;
   private currentId?: string;
   private meta?: { cwd: string; model: string; createdAt: string; titleSet: boolean };
+  /** 已写入的 eventId；跨 run 保留，切换会话时重建。 */
+  private seenEventIds = new Set<string>();
 
   constructor(storageDir: string) {
     this.storage = new SessionStorage(storageDir);
@@ -26,6 +29,7 @@ export class SessionManager {
     const createdAt = new Date().toISOString();
     this.storage.create({ id: this.currentId, cwd, createdAt, model });
     this.meta = { cwd, model, createdAt, titleSet: false };
+    this.seenEventIds = new Set();
     return this.currentId;
   }
 
@@ -44,6 +48,7 @@ export class SessionManager {
       createdAt: loaded.header.createdAt,
       titleSet: true,
     };
+    this.seenEventIds = new Set(this.storage.loadEvents(id).map((e) => e.eventId));
     return { messages: loaded.messages };
   }
 
@@ -71,6 +76,28 @@ export class SessionManager {
     } catch {
       // 落盘失败只影响可恢复性，不改变本次运行。
     }
+  }
+
+  /**
+   * 记录一条产品级事件；写入失败不得影响正在运行的 Agent。
+   *
+   * 内存去重避免重复投递；重启后由 storage.loadEvents 按 eventId 再去重。
+   */
+  recordEvent(event: AgentEvent): void {
+    if (!this.currentId) return;
+    if (this.seenEventIds.has(event.eventId)) return;
+    this.seenEventIds.add(event.eventId);
+    try {
+      this.storage.appendEvent(this.currentId, event);
+    } catch {
+      // 与消息落盘一致：不影响本次运行。
+    }
+  }
+
+  /** 读取当前会话的事件日志；未附件会话时返回空。 */
+  readEvents(): AgentEvent[] {
+    if (!this.currentId) return [];
+    return this.storage.loadEvents(this.currentId);
   }
 
   list(): SessionSummary[] {
