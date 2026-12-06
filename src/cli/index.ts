@@ -13,6 +13,7 @@ import { buildSystemPrompt } from "../features/project-memory.js";
 import { loadConfig, parseModelRef } from "../config/loader.js";
 import { SessionManager } from "../session/manager.js";
 import { renderHistory } from "./history.js";
+import { parseSessionChoice, readOneLine, renderSessionChoices } from "./session-choice.js";
 import { runRepl } from "./repl.js";
 import { SkillRegistry, createLoadSkillTool } from "../skills/registry.js";
 import { McpManager } from "../mcp/manager.js";
@@ -186,14 +187,36 @@ async function main(): Promise<number> {
     initialMessages = sessionManager.attach(sessionId).messages;
     process.stderr.write(`[session] attached ${sessionId} (${initialMessages.length} messages)\n`);
   } else if (argv.includes("--continue") || argv.includes("continue")) {
-    // 必须排除空会话：用户启动后直接退出会留下只有 header 的会话，
-    // 它修改时间最新但没有任何对话可接续。
-    const found = sessionManager.previousForCwd(projectRoot);
-    if (found) {
-      initialMessages = sessionManager.attach(found).messages;
-      process.stderr.write(`[session] resumed ${found} (${initialMessages.length} messages)\n`);
+    // 排除空会话：启动后直接退出会留下只有 header 的会话。
+    // 有多个候选时让用户选——静默挑"最近修改"常会选到无关的测试会话。
+    const candidates = sessionManager.listForCwd(projectRoot);
+    let chosen: string | undefined;
+    if (candidates.length === 0) {
+      process.stderr.write("[session] 当前目录没有可恢复的会话，已新建。\n");
+      sessionId = sessionManager.start(projectRoot, config.model ?? "unknown");
+    } else if (candidates.length === 1) {
+      chosen = candidates[0]!.id;
     } else {
-      sessionManager.start(projectRoot, config.model ?? "unknown");
+      for (const line of renderSessionChoices(candidates)) process.stdout.write(`${line}\n`);
+      let picked: number | undefined;
+      while (picked === undefined) {
+        process.stdout.write("> ");
+        const answer = await readOneLine();
+        if (answer === null) break; // 输入关闭：取消恢复
+        picked = parseSessionChoice(answer, candidates.length);
+        if (picked === undefined) process.stdout.write("请输入有效序号。\n");
+      }
+      if (picked !== undefined) chosen = candidates[picked]!.id;
+    }
+    if (chosen) {
+      initialMessages = sessionManager.attach(chosen).messages;
+      // 必须把 sessionId 指向被恢复的会话，否则后续消息会写到新会话。
+      sessionId = chosen;
+      process.stderr.write(`[session] resumed ${chosen} (${initialMessages.length} messages)\n`);
+    } else {
+      // 用户取消选择（输入流关闭）：仍需一个有效会话承接后续消息。
+      const id = sessionManager.start(projectRoot, config.model ?? "unknown");
+      sessionId = id;
     }
   } else {
     const id = sessionManager.start(projectRoot, config.model ?? "unknown");

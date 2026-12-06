@@ -31,8 +31,8 @@ export const USAGE = `minimal-pi-harness ${VERSION}
   --hooks                 打印 PreToolUse/PostToolUse/Stop 日志
 
 会话选项:
-  continue                恢复当前目录最近的会话（等同 --continue）
-  --continue              恢复当前目录最近的会话
+  continue                恢复会话；多个候选时列出让你选（等同 --continue）
+  --continue              同上
   --session <id>          恢复指定会话
   --list-sessions         列出所有会话
 

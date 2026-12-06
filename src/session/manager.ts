@@ -77,6 +77,22 @@ export class SessionManager {
     )?.id;
   }
 
+  /**
+   * 列出当前目录下所有有内容的会话，按修改时间倒序。
+   *
+   * 供 `continue` 在有歧义时让用户选择；title 通常是首条用户消息，
+   * 可作为可辨识标签。空会话（只有 header）不列入。
+   *
+   * @param cwd        工作目录。
+   * @param excludeId  要排除的会话 id。
+   * @returns 会话摘要列表。
+   */
+  listForCwd(cwd: string, excludeId?: string): import("./storage.js").SessionSummary[] {
+    return this.storage.list().filter((session) =>
+      session.cwd === cwd && session.id !== excludeId && session.messageCount > 0,
+    );
+  }
+
   /** 记录一条定稿消息；写入失败不得影响正在运行的 Agent。 */
   record(message: AgentMessage): void {
     if (!this.currentId || !this.meta) return;
