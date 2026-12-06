@@ -98,6 +98,20 @@ describe("会话管理器", () => {
     expect(manager.latestForCwd("/missing")).toBeUndefined();
   });
 
+  it("previousForCwd 排除当前会话与空会话", () => {
+    const manager = new SessionManager(dir);
+    // 旧会话有消息，新会话为空且修改时间更晚。
+    manager.start("/workspace", "m");
+    manager.record(userMessage("q"));
+    const oldId = manager.list()[0]!.id;
+    manager.start("/workspace", "m"); // 新空会话，修改时间更晚
+    const emptyId = manager.list()[0]!.id;
+    expect(oldId).not.toBe(emptyId);
+    expect(manager.previousForCwd("/workspace", emptyId)).toBe(oldId);
+    expect(manager.previousForCwd("/workspace", oldId)).toBeUndefined();
+    expect(manager.previousForCwd("/missing", emptyId)).toBeUndefined();
+  });
+
   it("不存在的 id 抛出可行动错误", () => {
     expect(() => new SessionManager(dir).attach("missing")).toThrow(/会话不存在/);
   });

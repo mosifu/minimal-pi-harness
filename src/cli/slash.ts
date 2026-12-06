@@ -30,6 +30,11 @@ export interface SlashDeps {
   resetContext: () => void;
   /** 附件会话，返回载入的消息数。 */
   attachSession: (id: string) => number;
+  /**
+   * 恢复当前工作目录最近修改的会话，返回会话 id 与载入消息数。
+   * 无匹配会话时返回 undefined。
+   */
+  resumeLatest: () => { id: string; count: number } | undefined;
   /** 列出可用模型；返回空表示无可用 provider。 */
   availableModels: () => string[];
   /** 切换模型；拒绝时抛错。 */
@@ -68,6 +73,7 @@ export const HELP_LINES: readonly string[] = [
   "/help              显示本帮助",
   "/new               开始新会话",
   "/clear             清空当前上下文（保留会话）",
+  "/continue          恢复当前目录最近的会话（新窗口接续上一段对话）",
   "/resume [id]       恢复会话；省略 id 时列出全部",
   "/sessions          列出已保存的会话",
   "/model [ref]       切换模型；省略 ref 时列出可用模型",
@@ -126,6 +132,12 @@ export async function executeSlashCommand(input: string, deps: SlashDeps): Promi
       return list.slice(0, 20).map((s) =>
         `${s.id}  ${s.modifiedAt.slice(0, 16).replace("T", " ")}  ${s.title ?? "(无标题)"} (${s.messageCount} msgs)`,
       );
+    }
+
+    case "/continue": {
+      const found = deps.resumeLatest();
+      if (!found) return ["当前目录还没有可恢复的会话。"];
+      return [`已接续最近的会话 ${found.id} (${found.count} 条消息)。`];
     }
 
     case "/resume": {

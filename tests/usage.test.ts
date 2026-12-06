@@ -5,7 +5,7 @@ import { USAGE } from "../src/cli/usage.js";
 const IMPLEMENTED_FLAGS = [
   "--help", "-h", "--version", "-v", "-p", "--print", "--mock",
   "--model", "--base-url", "--permission-mode", "--plan", "--hooks",
-  "--continue", "--session", "--list-sessions", "--list-models", "--mcp",
+  "continue", "--continue", "--session", "--list-sessions", "--list-models", "--mcp",
   "--eval", "--eval-version", "--eval-out", "--compare",
 ];
 

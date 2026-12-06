@@ -23,6 +23,7 @@ function makeDeps(overrides: Partial<SlashDeps> = {}): SlashDeps & { calls: stri
     startNewSession: () => { calls.push("new"); return "01a24fff-1234-789a-bcde-000000000001"; },
     resetContext: () => { calls.push("reset"); },
     attachSession: (id) => { calls.push(`attach:${id}`); return 7; },
+    resumeLatest: () => { calls.push("resumeLatest"); return { id: "session-2", count: 12 }; },
     availableModels: () => ["dashscope/test", "mock/mock"],
     switchModel: async (ref) => { calls.push(`model:${ref}`); },
     compact: async () => { calls.push("compact"); return true; },
@@ -46,7 +47,7 @@ describe("斜杠命令解析", () => {
   });
 
   it("帮助文本覆盖所有已实现命令", () => {
-    expect(COMMAND_NAMES.size).toBe(13);
+    expect(COMMAND_NAMES.size).toBe(14);
     expect(COMMAND_NAMES.has("/metrics")).toBe(true);
     expect(COMMAND_NAMES.has("/trace")).toBe(true);
     for (const name of COMMAND_NAMES) expect(name.startsWith("/")).toBe(true);
@@ -86,6 +87,25 @@ describe("斜杠命令执行", () => {
     expect(lines[0]).toContain("first");
     const resumeLines = await executeSlashCommand("/resume", deps);
     expect(resumeLines).toEqual(lines);
+  });
+
+  it("/continue 恢复当前目录最近会话", async () => {
+    const deps = makeDeps();
+    const lines = await executeSlashCommand("/continue", deps);
+    expect(deps.calls).toContain("resumeLatest");
+    expect(lines[0]).toContain("session-2");
+    expect(lines[0]).toContain("12 条消息");
+  });
+
+  it("/continue 无会话时给出提示", async () => {
+    const deps = makeDeps({ resumeLatest: () => undefined });
+    const lines = await executeSlashCommand("/continue", deps);
+    expect(lines[0]).toContain("还没有可恢复的会话");
+  });
+
+  it("/continue 已进入帮助与命令集合", () => {
+    expect(COMMAND_NAMES.has("/continue")).toBe(true);
+    expect(HELP_LINES.some((l) => l.startsWith("/continue"))).toBe(true);
   });
 
   it("/resume 带 id 时附件会话", async () => {

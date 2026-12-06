@@ -128,6 +128,7 @@ describe("/trace 命令", () => {
       sessionId: "s1", model: "m", sessions: [], skills: [], mcpStatuses: [],
       planMode: false, permissionMode: "ask",
       startNewSession: () => "", resetContext: () => {}, attachSession: () => 0,
+    resumeLatest: () => undefined,
       availableModels: () => [], switchModel: async () => {}, compact: async () => false,
       readEvents: () => events,
     });
@@ -142,6 +143,7 @@ describe("/trace 命令", () => {
       sessionId: "s1", model: "m", sessions: [], skills: [], mcpStatuses: [],
       planMode: false, permissionMode: "ask",
       startNewSession: () => "", resetContext: () => {}, attachSession: () => 0,
+    resumeLatest: () => undefined,
       availableModels: () => [], switchModel: async () => {}, compact: async () => false,
     };
     expect((await executeSlashCommand("/trace", { ...base, readEvents: () => [] }))[0]).toContain("还没有事件");

@@ -61,6 +61,22 @@ export class SessionManager {
     return this.storage.list().find((session) => session.cwd === cwd)?.id;
   }
 
+  /**
+   * 找到当前目录下、当前会话之前那条有内容的会话。
+   *
+   * 与 latestForCwd 的区别：排除 excludeId（刚建的空会话会排在最前），
+   * 并要求至少有一条消息——否则 /new 之后 /continue 会接回刚建的空会话。
+   *
+   * @param cwd        工作目录。
+   * @param excludeId  要排除的当前会话 id。
+   * @returns 会话 id；没有符合条件的历史会话时返回 undefined。
+   */
+  previousForCwd(cwd: string, excludeId?: string): string | undefined {
+    return this.storage.list().find((session) =>
+      session.cwd === cwd && session.id !== excludeId && session.messageCount > 0,
+    )?.id;
+  }
+
   /** 记录一条定稿消息；写入失败不得影响正在运行的 Agent。 */
   record(message: AgentMessage): void {
     if (!this.currentId || !this.meta) return;

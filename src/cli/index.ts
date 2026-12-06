@@ -184,7 +184,7 @@ async function main(): Promise<number> {
   if (sessionId) {
     initialMessages = sessionManager.attach(sessionId).messages;
     process.stderr.write(`[session] attached ${sessionId} (${initialMessages.length} messages)\n`);
-  } else if (argv.includes("--continue")) {
+  } else if (argv.includes("--continue") || argv.includes("continue")) {
     const found = sessionManager.latestForCwd(projectRoot);
     if (found) {
       initialMessages = sessionManager.attach(found).messages;
@@ -325,6 +325,16 @@ async function main(): Promise<number> {
         runtime.agent.reset();
         runtime.agent.state.messages = loaded;
         return loaded.length;
+      },
+      resumeLatest: () => {
+        // 排除当前会话：否则 /new 后 /continue 会接回刚建的空会话。
+        const found = sessionManager.previousForCwd(projectRoot, sessionId);
+        if (!found) return undefined;
+        const loaded = sessionManager.attach(found).messages;
+        sessionId = found;
+        runtime.agent.reset();
+        runtime.agent.state.messages = loaded;
+        return { id: found, count: loaded.length };
       },
       availableModels: () => [currentModelLabel],
       switchModel: async (ref: string) => {

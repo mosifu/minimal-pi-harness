@@ -5,6 +5,31 @@
 
 ---
 
+## v0.9.5 — 2026-12-06 · 新增 continue 接续上一段对话
+
+**主题**：新开终端窗口后用一个短命令接回上一段对话。
+
+### 新增
+
+- 启动别名 `minipi continue`（等价 `--continue`），帮助文本同步。
+- 斜杠命令 `/continue`：恢复当前工作目录最近一次有内容的会话。
+- `SessionManager.previousForCwd(cwd, excludeId)`：排除当前会话、要求至少一条消息。
+
+### 修复
+
+- **`/new` 后 `/continue` 接回空会话**：`latestForCwd` 按修改时间倒序，
+  新会话总排第一。新增 `previousForCwd` 专门解决会话内恢复的语义差异。
+  记录为 FIX-012。
+
+### 验证
+
+- 新增 5 条测试（`/continue` 3 条、`previousForCwd` 1 条、help 参数 1 条）。
+- 端到端：`minipi continue` 恢复最近有内容的会话；`/new` → `/continue`
+  接回 4 条消息的历史会话而非空会话。
+- `docs/从零开始使用.md` 新增"接上上一段对话"章节。
+
+---
+
 ## v0.9.4 — 2026-12-06 · 修复 Windows 代码页导致的命令路径乱码
 
 **主题**：`chcp 65001` 后 `minipi` 启动报 `Cannot find module`——批处理编码陷阱。

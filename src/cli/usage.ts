@@ -31,6 +31,7 @@ export const USAGE = `minimal-pi-harness ${VERSION}
   --hooks                 打印 PreToolUse/PostToolUse/Stop 日志
 
 会话选项:
+  continue                恢复当前目录最近的会话（等同 --continue）
   --continue              恢复当前目录最近的会话
   --session <id>          恢复指定会话
   --list-sessions         列出所有会话
@@ -47,7 +48,7 @@ export const USAGE = `minimal-pi-harness ${VERSION}
 
 交互模式斜杠命令（输入 /help 查看全部）:
   /help /new /clear /resume /sessions /model /skills /mcp
-  /compact /trace /metrics /status /exit
+  /continue /compact /trace /metrics /status /exit
 
 配置优先级: CLI 参数 > 环境变量 > .minipi/config.json > 默认 mock
 密钥只从环境变量读取，绝不写入 config.json。详见 docs/接入真实模型.md
