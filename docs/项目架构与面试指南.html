@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minimal Pi Harness · 架构与面试指南</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --panel:#ffffff; --ink:#1f2430; --sub:#5b6472; --line:#e3e7ee;
+    --accent:#2f6feb; --accent-soft:#eaf1ff; --green:#1a8a5a; --green-soft:#e7f5ef;
+    --amber:#b5761a; --amber-soft:#fff4e2; --red:#c0392b; --red-soft:#fdecea;
+    --purple:#7a4fc9; --purple-soft:#f1ebfc; --code:#0f172a;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px;line-height:1.7}
+  a{color:var(--accent);text-decoration:none}
+
+  /* 布局 */
+  .wrap{display:flex;max-width:1500px;margin:0 auto}
+  nav{position:sticky;top:0;height:100vh;width:232px;flex:0 0 232px;overflow-y:auto;
+    background:var(--panel);border-right:1px solid var(--line);padding:22px 14px}
+  nav .brand{font-weight:700;font-size:16px;padding:0 8px 14px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  nav .brand small{display:block;font-weight:400;color:var(--sub);font-size:11px;margin-top:2px}
+  nav a{display:block;padding:7px 10px;border-radius:7px;color:var(--sub);font-size:13px;margin:2px 0}
+  nav a:hover{background:var(--accent-soft);color:var(--accent)}
+  nav a.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  main{flex:1;min-width:0;padding:34px 44px 90px}
+
+  /* 通用 */
+  header.hero{background:linear-gradient(135deg,#1e3a6f,#2f6feb);color:#fff;border-radius:16px;
+    padding:34px 38px;margin-bottom:30px}
+  header.hero h1{margin:0 0 8px;font-size:30px;letter-spacing:.3px}
+  header.hero p{margin:6px 0;opacity:.92;max-width:820px}
+  .tagline{font-size:15px;font-weight:600;border-left:3px solid #9dc0ff;padding-left:12px;margin-top:16px}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:26px 30px;margin-bottom:22px}
+  h2{font-size:20px;margin:0 0 6px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  h2 .num{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:8px}
+  h3{font-size:15px;margin:22px 0 10px;color:var(--ink)}
+  h4{font-size:13px;margin:16px 0 6px;color:var(--sub)}
+  p{margin:8px 0}
+  .lead{color:var(--sub);font-size:13px;margin-bottom:18px}
+  code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    background:#eef1f6;padding:1px 5px;border-radius:4px;font-size:12px;color:#243040}
+  pre{background:var(--code);color:#e2e8f0;border-radius:10px;padding:16px 18px;
+    overflow-x:auto;font-size:12px;line-height:1.65;margin:10px 0}
+  pre code{background:none;color:inherit;padding:0}
+  .c-key{color:#7dd3fc}.c-str{color:#a7f3d0}.c-com{color:#94a3b8}.c-num{color:#fcd34d}
+
+  /* 卡片/网格 */
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:1080px){.g3,.g4{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:720px){.g2,.g3,.g4{grid-template-columns:1fr};main{padding:20px}nav{display:none}}
+  .card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .card h4{margin:0 0 6px;color:var(--ink);font-size:14px;font-weight:600}
+  .card p{margin:4px 0;font-size:12.5px;color:var(--sub)}
+  .stat{text-align:center;padding:18px 10px}
+  .stat b{display:block;font-size:26px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .stat span{font-size:12px;color:var(--sub)}
+
+  /* 标签 */
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;margin:2px 4px 2px 0}
+  .p-blue{background:var(--accent-soft);color:var(--accent)}
+  .p-green{background:var(--green-soft);color:var(--green)}
+  .p-amber{background:var(--amber-soft);color:var(--amber)}
+  .p-red{background:var(--red-soft);color:var(--red)}
+  .p-purple{background:var(--purple-soft);color:var(--purple)}
+
+  /* 表格 */
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:var(--bg);font-weight:600;color:var(--sub)}
+  tr:hover td{background:#fcfdff}
+
+  /* 流程箭头 */
+  .flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:16px 0}
+  .flow .step{flex:1;min-width:118px;background:var(--bg);border:1px solid var(--line);
+    border-radius:9px;padding:12px;text-align:center;position:relative}
+  .flow .step b{display:block;font-size:12.5px;margin-bottom:3px}
+  .flow .step span{font-size:11px;color:var(--sub)}
+  .flow .arrow{display:flex;align-items:center;padding:0 6px;color:var(--accent);font-weight:700}
+
+  /* 时序列表 */
+  .seq{counter-reset:s;margin:14px 0}
+  .seq-item{position:relative;padding:10px 14px 10px 52px;border-left:2px solid var(--line);margin-left:16px}
+  .seq-item:before{counter-increment:s;content:counter(s);position:absolute;left:-15px;top:9px;
+    width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .seq-item b{font-size:13px}
+  .seq-item p{margin:3px 0;font-size:12.5px;color:var(--sub)}
+
+  /* Q&A 折叠 */
+  details{background:var(--bg);border:1px solid var(--line);border-radius:9px;margin:9px 0;overflow:hidden}
+  details summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:13.5px;
+    list-style:none;display:flex;align-items:center;gap:10px}
+  details summary::-webkit-details-marker{display:none}
+  details summary:before{content:"Q";background:var(--accent);color:#fff;width:22px;height:22px;
+    border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;flex:0 0 22px}
+  details[open] summary{border-bottom:1px solid var(--line)}
+  details .ans{padding:14px 16px 16px 48px;font-size:13px;color:var(--ink)}
+  details .ans p{margin:6px 0}
+  details .ans ul{margin:6px 0;padding-left:20px}
+  details .ans li{margin:3px 0}
+
+  .note{border-left:3px solid var(--amber);background:var(--amber-soft);
+    padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:12.5px}
+  .note.info{border-color:var(--accent);background:var(--accent-soft)}
+  .note.ok{border-color:var(--green);background:var(--green-soft)}
+  .note b{display:block;margin-bottom:3px}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:8px 0}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .muted{color:var(--sub);font-size:12px}
+  .divider{height:1px;background:var(--line);margin:22px 0}
+  svg{display:block;max-width:100%;height:auto;margin:10px auto}
+  .foot{text-align:center;color:var(--sub);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav id="nav">
+  <div class="brand">Minimal Pi Harness<small>架构与面试指南 · v0.9.7</small></div>
+  <a href="#overview">01 · 项目定位</a>
+  <a href="#arch">02 · 分层架构</a>
+  <a href="#slots">03 · 五个策略槽位</a>
+  <a href="#flow">04 · 一次 run 的数据流</a>
+  <a href="#events">05 · 事件模型</a>
+  <a href="#perm">06 · 权限与工具状态</a>
+  <a href="#session">07 · 会话与恢复</a>
+  <a href="#eval">08 · 评估体系</a>
+  <a href="#extension">09 · 扩展机制</a>
+  <a href="#quality">10 · 质量与故障</a>
+  <a href="#decisions">11 · 关键取舍</a>
+  <a href="#qa">12 · 面试问答</a>
+  <a href="#quick">13 · 速查表</a>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>Minimal Pi Harness</h1>
+  <p>一个可观测、可干预、可评估的终端编码智能体骨架。Pi SDK 持有 Agent 循环，本项目实现围绕循环的策略层。</p>
+  <p class="tagline">核心决策：循环属于 Pi，策略属于我们。</p>
+  <p style="font-size:12px;opacity:.8;margin-top:14px">本页所有数字与结构来自当前源码与实测，非愿景描述。生成日期 2026-12-06。</p>
+</header>
+
+<!-- 01 -->
+<section id="overview">
+  <h2><span class="num">01</span>项目定位</h2>
+  <p class="lead">它不是聊天界面，也不是成品 IDE 插件，而是<strong>工程约束的载体</strong>：上下文如何投影、工具如何授权、事件如何持久化、失败如何恢复、质量如何度量。</p>
+
+  <div class="grid g4">
+    <div class="card stat"><b>47</b><span>源文件 / 5818 行</span></div>
+    <div class="card stat"><b>218</b><span>测试 / 24 文件</span></div>
+    <div class="card stat"><b>12</b><span>产品级事件类型</span></div>
+    <div class="card stat"><b>15</b><span>已归档修复记录</span></div>
+  </div>
+
+  <h3>与 Claude Code / Codex 的异同</h3>
+  <div class="grid g2">
+    <div class="card">
+      <h4><span class="pill p-green">相同</span></h4>
+      <p>终端对话式交互 · 多轮上下文连续 · 读写文件与执行 shell · 权限确认 · 会话保存恢复 · 工作目录绑定</p>
+    </div>
+    <div class="card">
+      <h4><span class="pill p-amber">差异</span></h4>
+      <p>骨架而非成品 · 默认 mock 模型 · 纯终端文本无全屏 UI · 能力边界透明 · 目标是学习与求职展示</p>
+    </div>
+  </div>
+
+  <h3>三阶段能力路线</h3>
+  <div class="flow">
+    <div class="step"><b>阶段一 · 可观测</b><span>事件落盘 / 关联字段 / trace</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>阶段二 · 可干预</b><span>人工审批 / 工具四态 / 取消</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>阶段三 · 可评估</b><span>指标 / metrics / 数据集回归</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>求职材料</b><span>架构 / Demo / ADR / 可靠性</span></div>
+  </div>
+  <div class="note info"><b>面试提示</b>讲述顺序建议按此路线走：每一阶段解决一类问题，且都有对应测试与修复记录支撑。不要从技术栈讲起。</div>
+</section>
+
+<!-- 02 -->
+<section id="arch">
+  <h2><span class="num">02</span>分层架构</h2>
+  <p class="lead">四层依赖单向向下。关键约束：交互层不直接调用 Agent 内部，只通过 runtime 事件与命令接口。</p>
+
+  <svg viewBox="0 0 900 430" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+    <defs>
+      <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#eaf1ff"/><stop offset="100%" stop-color="#dbe8ff"/>
+      </linearGradient>
+    </defs>
+    <!-- 交互层 -->
+    <rect x="40" y="20" width="820" height="70" rx="10" fill="url(#g1)" stroke="#2f6feb"/>
+    <text x="60" y="45" font-size="15" font-weight="700" fill="#1e3a6f">交互层 · src/cli/</text>
+    <text x="60" y="68" font-size="12" fill="#4a5568">REPL 循环 · 斜杠命令 · trace/metrics 渲染 · session 选择 · 历史展示 · CLI 装配</text>
+    <!-- 策略层 -->
+    <rect x="40" y="110" width="820" height="110" rx="10" fill="#f1ebfc" stroke="#7a4fc9"/>
+    <text x="60" y="136" font-size="15" font-weight="700" fill="#4c2e86">策略层 · 扩展与约束</text>
+    <text x="60" y="159" font-size="12" fill="#5b6472">permissions/ 权限闸门　features/ Hooks·Checkpoint·压缩　session/ 会话</text>
+    <text x="60" y="179" font-size="12" fill="#5b6472">evaluation/ 指标与数据集　skills/ 渐进披露　mcp/ 外部工具　model/ 模型注册</text>
+    <text x="60" y="201" font-size="12" fill="#5b6472">tools/ 七件内置工具与路径守卫　config/ 配置加载</text>
+    <!-- 适配层 -->
+    <rect x="40" y="240" width="820" height="70" rx="10" fill="#e7f5ef" stroke="#1a8a5a"/>
+    <text x="60" y="265" font-size="15" font-weight="700" fill="#12603f">适配层 · src/pi/</text>
+    <text x="60" y="288" font-size="12" fill="#5b6472">TinyCodeRuntime：五个策略槽位 + Pi 事件 → 产品级事件映射 + 唯一终态控制</text>
+    <!-- 契约层 -->
+    <rect x="40" y="330" width="820" height="70" rx="10" fill="#fff4e2" stroke="#b5761a"/>
+    <text x="60" y="355" font-size="15" font-weight="700" fill="#8a5a12">契约层 · src/contracts/</text>
+    <text x="60" y="378" font-size="12" fill="#5b6472">AgentEvent · Message · ToolResult · TaggedError —— 与具体 SDK 解耦的数据形状</text>
+    <!-- 箭头 -->
+    <path d="M450 90 L450 108" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+    <path d="M450 220 L450 238" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+    <path d="M450 310 L450 328" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="40" y="408" width="820" height="0" fill="none"/>
+    <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+  </svg>
+
+  <div class="note"><b>为什么这样分</b>契约层定义数据形状，使 UI 与评估不依赖 Pi SDK 的具体类型；适配层是唯一与 Pi 耦合的地方。换模型或换 SDK，改动被限制在这一层。</div>
+</section>
+
+<!-- 03 -->
+<section id="slots">
+  <h2><span class="num">03</span>五个策略槽位</h2>
+  <p class="lead">Pi Agent 暴露生命周期钩子，本项目在钩子上挂工程策略。这是"循环属于 Pi，策略属于我们"的具体落地。</p>
+
+  <table>
+    <tr><th style="width:150px">槽位</th><th style="width:200px">实现</th><th>职责</th></tr>
+    <tr><td><code>streamFn</code></td><td>ModelRegistry</td><td>模型适配：百炼 OpenAI-compatible / mock，配置优先级 CLI &gt; 环境变量 &gt; config.json</td></tr>
+    <tr><td><code>transformContext</code></td><td>compaction</td><td>上下文投影：超阈值 LLM 摘要，失败时降级占位摘要</td></tr>
+    <tr><td><code>beforeToolCall</code></td><td>PermissionManager + HookBus + CheckpointStore</td><td>四站权限闸门 + PreToolUse + 编辑前快照</td></tr>
+    <tr><td><code>afterToolCall</code></td><td>结果截断 + HookBus</td><td>超长工具结果裁剪 + PostToolUse</td></tr>
+    <tr><td><code>subscribe</code></td><td>event-mapper</td><td>Pi 事件 → 产品级事件 + 定稿消息落盘 + Stop 钩子</td></tr>
+  </table>
+
+  <div class="note info"><b>第六个能力</b>注入式审批回调 <code>setApprover()</code> 由 REPL 启动时注入，runtime 本身不依赖终端。这使 headless 与交互模式共用同一套权限逻辑。</div>
+
+  <h3>runtime 构造代码（真实片段）</h3>
+  <pre><code><span class="c-key">this.agent</span> = <span class="c-key">new</span> Agent({
+  streamFn: options.streamFn,
+  initialState: { systemPrompt, model, thinkingLevel: <span class="c-str">"minimal"</span>, tools, ...messages },
+  transformContext: (messages) =&gt; <span class="c-key">this</span>.transformContext(messages),
+  beforeToolCall: (context) =&gt; <span class="c-key">this</span>.beforeToolCall(context),
+  afterToolCall: (context) =&gt; <span class="c-key">this</span>.afterToolCall(context),
+});
+<span class="c-key">this.agent</span>.subscribe((event) =&gt; {
+  <span class="c-key">void</span> options.hooks.handlePiEvent(event);
+  <span class="c-com">// 只有定稿消息落盘；流式增量不是稳定边界</span>
+  <span class="c-key">if</span> (event.type === <span class="c-str">"message_end"</span> &amp;&amp; options.session) options.session.record(event.message);
+  <span class="c-key">this</span>.mapPiEvent(event);
+});</code></pre>
+</section>
+
+<!-- 04 -->
+<section id="flow">
+  <h2><span class="num">04</span>一次 run 的数据流</h2>
+  <p class="lead">从用户输入到终态落盘的完整链路。每一步都有对应事件，可回放、可审计。</p>
+
+  <div class="seq">
+    <div class="seq-item"><b>启动与装配</b><p>CLI 解析 argv → 加载配置（CLI &gt; 环境变量 &gt; config.json &gt; mock）→ 恢复或新建会话 → 构造 ModelRegistry / 工具 / 权限 / Hooks / Checkpoint / Skills / MCP → 创建 runtime。</p></div>
+    <div class="seq-item"><b>生成唯一 runId</b><p><code>prompt()</code> 内用 uuidv7 生成 <code>currentRunId</code>，sequence 归零，发出 <code>run_start</code>。这是跨 run 事件不串台的关键。</p></div>
+    <div class="seq-item"><b>Pi 驱动轮次循环</b><p>每轮：LLM 流式输出 → <code>message_delta</code> → 定稿 <code>message_end</code>（此时落盘）→ 工具调度或终止判断。</p></div>
+    <div class="seq-item"><b>工具调用前的闸门</b><p><code>beforeToolCall</code>：静态硬拒绝 → 只读放行 → 会话记忆 → auto → 人工审批。授权前工具不执行；编辑类先 capture 快照。</p></div>
+    <div class="seq-item"><b>工具执行与结果加工</b><p><code>tool_start</code>（准备）→ <code>tool_approved</code>（授权）→ 执行 → <code>afterToolCall</code> 截断 → <code>tool_end</code>（执行完毕）。</p></div>
+    <div class="seq-item"><b>终态收敛</b><p><code>usage_reported</code>（Provider 真实 token 与耗时）→ <code>run_end</code>。<code>finishRun()</code> 用 <code>runEndEmitted</code> 标记去重，保证终态唯一且位于末尾。</p></div>
+    <div class="seq-item"><b>消费侧</b><p>事件写入 <code>&lt;id&gt;.events.jsonl</code>；REPL 渲染文本；<code>/trace</code> 回放；<code>/metrics</code> 与评估模块消费同一份事件。</p></div>
+  </div>
+
+  <h3>事件序列实例（真实 mock run）</h3>
+  <pre><code>run_start → turn_start → message_delta → message_end → tool_start → tool_end
+→ turn_end → turn_start → message_delta → message_end → turn_end
+→ usage_reported → run_end</code></pre>
+
+  <div class="note ok"><b>面试可讲点</b>终态唯一性由标记去重而非try/catch 保证。<code>agent_end</code> 与 <code>prompt()</code> 尾部都可能触发结束，重复调用被吞掉。这是幂等设计的典型应用。</div>
+</section>
+
+<!-- 05 -->
+<section id="events">
+  <h2><span class="num">05</span>事件模型</h2>
+  <p class="lead">12 类产品级事件，四级嵌套。事件是一等公民——UI、测试、评估全部消费同一份数据。</p>
+
+  <h3>四级嵌套</h3>
+  <pre><code>run      run_start / run_end / usage_reported / notice
+  turn   turn_start / turn_end
+    msg  message_delta / message_end
+    tool tool_approved / tool_rejected / tool_start / tool_end</code></pre>
+
+  <h3>EventBase 字段</h3>
+  <table>
+    <tr><th>字段</th><th>作用</th><th>为何需要</th></tr>
+    <tr><td><code>eventId</code></td><td><code>${runId}:${sequence}</code></td><td>确定性生成，可幂等去重</td></tr>
+    <tr><td><code>runId</code></td><td>每次 prompt 唯一（uuidv7）</td><td>跨 run 不复用，避免 id 碰撞</td></tr>
+    <tr><td><code>sequence</code></td><td>run 内从 0 单调递增</td><td>保证顺序可重放</td></tr>
+    <tr><td><code>parentEventId</code></td><td>run → turn → message/tool 链路</td><td>可过滤与因果追踪</td></tr>
+    <tr><td><code>at</code></td><td>epoch 毫秒</td><td>相对时间渲染</td></tr>
+  </table>
+
+  <div class="note"><b>踩过的坑（FIX-004）</b>runId 曾恒为 <code>"pi-run"</code>，而 sequence 每次归零，导致第二个 run 的事件 id 与第一个完全相同，被 SessionManager 去重全部丢弃。表现是第二个 case 报 <code>running</code> 且事件未落盘。改为每次 prompt 生成唯一 runId 后解决。</div>
+
+  <h3>双文件存储</h3>
+  <div class="grid g2">
+    <div class="card"><h4><code>&lt;id&gt;.jsonl</code></h4><p>会话封面（cwd / model / title）+ 定稿消息。append-only 写入。</p></div>
+    <div class="card"><h4><code>&lt;id&gt;.events.jsonl</code></h4><p>产品级事件日志，独立文件。读取时跳过坏行并按 eventId 去重。</p></div>
+  </div>
+  <p class="muted">为何分开：<code>setTitle()</code> 会原子重写消息文件，只保留 header + messages。事件写在同文件会被静默抹掉——这是从既有代码行为推导出的约束，不是风格偏好。</p>
+</section>
+
+<!-- 06 -->
+<section id="perm">
+  <h2><span class="num">06</span>权限与工具状态</h2>
+  <p class="lead">权限系统是审批层 + 工作区路径守卫，不是操作系统沙箱。静态策略优先级高于人工批准。</p>
+
+  <h3>四站闸门（短路求值，真实代码顺序）</h3>
+  <div class="flow">
+    <div class="step"><b>1 · 硬拒绝</b><span>destructive 命令无条件拒绝</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>2 · 静态规则</b><span>plan 只读 / 只读工具放行 / 路径守卫</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>3 · 会话记忆</b><span>remember(toolName) 命中放行</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>4 · 人工 / auto</b><span>ask 等待审批；headless 默认拒绝</span></div>
+  </div>
+
+  <div class="note"><b>安全不变式</b>静态 <code>deny</code> 不可被人工覆盖；输入关闭或无法解析一律 <code>reject</code>。<code>always</code> 只按工具名记忆，不按参数——避免"允许写 A"漂移成"允许写所有"。</div>
+
+  <h3>工具状态四态：Approve ≠ Completed</h3>
+  <table>
+    <tr><th>事件</th><th>语义</th><th>关键约束</th></tr>
+    <tr><td><code>tool_start</code></td><td>准备调用（Pi 在审批前就发出）</td><td>不代表已获授权</td></tr>
+    <tr><td><code>tool_approved</code></td><td>已授权，未执行</td><td>mode: once / always / remembered</td></tr>
+    <tr><td><code>tool_rejected</code></td><td>已拒绝，未执行</td><td>绝无后续 tool_end</td></tr>
+    <tr><td><code>tool_end</code></td><td>真正执行完毕</td><td>含 isError 结果</td></tr>
+  </table>
+  <p class="muted"><code>validateToolSequence()</code> 校验"被拒调用无 tool_end"这条不变量。Pi 在 <code>beforeToolCall</code> 之前就发 <code>tool_execution_start</code>，SDK 行为不可控，正确做法是修正事件语义而非改 SDK。</p>
+
+  <h3>三种权限模式</h3>
+  <div class="grid g3">
+    <div class="card"><h4><span class="pill p-green">ask</span> 默认</h4><p>写操作逐次询问；headless 无人工时 ASK 级默认拒绝。</p></div>
+    <div class="card"><h4><span class="pill p-blue">plan</span> 只读</h4><p>等价于 <code>--plan</code>，所有写操作被闸门拒绝，适合先分析再决定。</p></div>
+    <div class="card"><h4><span class="pill p-amber">auto</span> 自动</h4><p>自动放行，仅在可信任务中使用。静态硬拒绝仍然生效。</p></div>
+  </div>
+</section>
+
+<!-- 07 -->
+<section id="session">
+  <h2><span class="num">07</span>会话与恢复</h2>
+  <p class="lead">会话恢复只恢复聊天记录，不等于执行状态恢复——Replay 未实现，这是明确边界。</p>
+
+  <h3>启动恢复规则</h3>
+  <table>
+    <tr><th>候选数</th><th>行为</th><th>设计理由</th></tr>
+    <tr><td>0 个</td><td>新建会话并提示</td><td>无历史可接续</td></tr>
+    <tr><td>1 个</td><td>直接恢复并展示历史</td><td>无歧义，不打扰用户</td></tr>
+    <tr><td>多个</td><td>列出候选让用户选序号</td><td>"最近修改"常是无关测试会话，启发式不可靠</td></tr>
+  </table>
+
+  <h3>候选选择（真实输出）</h3>
+  <pre><code>当前目录有多个会话，选择要接续的：
+  1. (无标题)  [2026-12-06 06:45, 4 msgs]
+  2. 给我在当前目录下，写一个python程序来实现冒泡排序  [2026-12-06 06:39, 16 msgs]
+输入序号后回车；直接回车选第 1 个。
+&gt; 2</code></pre>
+
+  <div class="note ok"><b>面试可讲点</b>当启发式规则无法可靠推断用户意图时，把决策点暴露给用户。列表标题取自首条用户消息（真实数据），而不是裸 id。空会话（只有 header）被排除——启动后直接退出会留下这种会话，它修改时间最新但没有内容。</div>
+
+  <h3>会话内命令</h3>
+  <p><code>/continue</code> 切回上一段对话 · <code>/resume &lt;id&gt;</code> 精确切换 · <code>/sessions</code> 列出 · <code>/new</code> 新建 · <code>/clear</code> 清空上下文。恢复时统一调用 <code>renderHistory()</code> 展示历史，只显示 user/assistant 文本，过滤工具调用避免刷屏。</p>
+
+  <div class="note"><b>易漏的缺陷（FIX-015）</b>恢复分支曾漏设 <code>sessionId</code>——上下文恢复了，但后续消息写到新会话。用户当下看到正确历史，重开才发现丢失。这类缺陷单测难覆盖，靠沿数据流逐个检查赋值点发现。</div>
+</section>
+
+<!-- 08 -->
+<section id="eval">
+  <h2><span class="num">08</span>评估体系</h2>
+  <p class="lead">单测验证"代码逻辑对不对"，Agent 评估验证"任务完成得好不好"。输出不确定，需要指标而非断言。</p>
+
+  <h3>指标口径（全部来自真实事件）</h3>
+  <table>
+    <tr><th>指标</th><th>来源</th><th>说明</th></tr>
+    <tr><td>成功率</td><td><code>run_end.status</code></td><td>分母为有终态的 run</td></tr>
+    <tr><td>工具失败率</td><td><code>tool_end.isError</code></td><td>分母为实际执行工具数</td></tr>
+    <tr><td>工具拒绝率</td><td><code>tool_rejected</code></td><td>分母为执行 + 拒绝</td></tr>
+    <tr><td>token / 耗时</td><td><code>usage_reported</code></td><td>Provider 真实返回值，不估算</td></tr>
+    <tr><td>轮数</td><td><code>turn_start</code></td><td>模型往返次数</td></tr>
+    <tr><td>告警数</td><td><code>notice(level=warn)</code></td><td>不等于重试数——如实标注</td></tr>
+  </table>
+  <p class="muted">分母为 0 一律返回 0，不产生 NaN。空数据集报告可安全读取。</p>
+
+  <h3>数据集回归</h3>
+  <pre><code><span class="c-com"># JSONL，每行一个用例</span>
+{<span class="c-str">"id"</span>:<span class="c-str">"a"</span>,<span class="c-str">"prompt"</span>:<span class="c-str">"写个冒泡排序"</span>,<span class="c-str">"expectText"</span>:<span class="c-str">"bubble_sort.py"</span>}
+
+minipi --eval ds.jsonl --eval-version v1 --eval-out report.json
+minipi --compare old.json new.json</code></pre>
+  <div class="flow">
+    <div class="step"><b>事件日志</b><span>calculateRunMetrics</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>聚合指标</b><span>/metrics</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>数据集</b><span>runDataset 注入 run</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>评估报告</b><span>passRate + 指标</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>版本对比</b><span>--compare</span></div>
+  </div>
+  <p class="muted">真实模型实测：2 个 case 均 completed，passRate 100%，in=928 / out=414，平均 2365ms。</p>
+</section>
+
+<!-- 09 -->
+<section id="extension">
+  <h2><span class="num">09</span>扩展机制</h2>
+  <div class="grid g2">
+    <div class="card"><h4>Skills 渐进披露</h4><p>索引注入系统提示词，正文由 <code>load_skill</code> 按需加载。Plan Mode 下识别为只读工具，不被误判为写操作。</p></div>
+    <div class="card"><h4>MCP 接入</h4><p>stdio 多服务器并行，四道故障隔离防线，工具注入后与内置工具走同一条权限闸门。</p></div>
+    <div class="card"><h4>Hooks 生命周期</h4><p>PreToolUse / PostToolUse / Stop 三类；<code>--hooks</code> 打印触发日志，便于演示与诊断。</p></div>
+    <div class="card"><h4>Checkpoint</h4><p>编辑类工具执行前 capture 快照，支持回滚；与权限闸门挂在同一钩子上。</p></div>
+    <div class="card"><h4>自动压缩</h4><p>超阈值 LLM 摘要，失败降级占位摘要。依赖倒置：压缩策略不直接依赖 Provider。</p></div>
+    <div class="card"><h4>TINY.md 项目记忆</h4><p>构建系统提示词时注入，让 Agent 了解项目约定。</p></div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section id="quality">
+  <h2><span class="num">10</span>质量与故障</h2>
+  <h3>门禁与覆盖率</h3>
+  <div class="grid g4">
+    <div class="card stat"><b>218</b><span>测试全过</span></div>
+    <div class="card stat"><b>78.43%</b><span>语句覆盖</span></div>
+    <div class="card stat"><b>65.92%</b><span>分支覆盖</span></div>
+    <div class="card stat"><b>80.84%</b><span>行覆盖</span></div>
+  </div>
+  <p class="muted">门禁顺序：typecheck → lint → test → build。四道全绿。覆盖率早期为 72.14/54.98/77.58/75.26，随测试补充提升。</p>
+
+  <h3>真实链路稳定性（如实记录的负面数据）</h3>
+  <table>
+    <tr><th>次数</th><th>结果</th><th>产品事件</th></tr>
+    <tr><td>1</td><td><span class="pill p-red">failed</span> Request timed out</td><td>7</td></tr>
+    <tr><td>2</td><td><span class="pill p-red">failed</span> Request timed out</td><td>14</td></tr>
+    <tr><td>3</td><td><span class="pill p-green">completed</span></td><td>45</td></tr>
+  </table>
+  <p class="muted">结论：超时发生在 provider 请求阶段，不是代码缺陷。依据是错误来自 Pi 的 <code>AssistantMessage.errorMessage</code>、同一构建产物第 3 次成功、mock 链路从不超时。</p>
+
+  <h3>15 条修复记录的分类</h3>
+  <div class="grid g4">
+    <div class="card"><h4>功能性 <span class="pill p-blue">3</span></h4><p>流式丢失、mock 误报、错误终态误报</p></div>
+    <div class="card"><h4>权限安全 <span class="pill p-red">4</span></h4><p>Plan Mode 误判、重定向绕过、白名单越界读</p></div>
+    <div class="card"><h4>CLI / 环境 <span class="pill p-amber">3</span></h4><p>--mcp 退出码、元数据残留、代码页乱码</p></div>
+    <div class="card"><h4>会话与可观测 <span class="pill p-purple">5</span></h4><p>空会话、历史展示、选错会话、sessionId、幂等</p></div>
+  </div>
+  <div class="note ok"><b>记录规范</b>每条修复必须回答：症状是什么、根因在哪、怎么修的、如何验证，另附可讲点与 commit hash。目的是把故障变成面试可讲的证据，不是流水账。</div>
+</section>
+
+<!-- 11 -->
+<section id="decisions">
+  <h2><span class="num">11</span>关键取舍</h2>
+  <table>
+    <tr><th style="width:210px">决定</th><th>理由</th><th>代价</th></tr>
+    <tr><td>循环由 Pi SDK 持有</td><td>差异化在围绕循环的约束，不在重写循环</td><td>受 Pi 事件顺序约束，深度定制依赖扩展点</td></tr>
+    <tr><td>REPL 而非全屏 TUI</td><td>会话持续性靠循环不靠渲染</td><td>无折叠面板、状态栏、焦点管理</td></tr>
+    <tr><td>事件与消息分文件</td><td>setTitle 重写消息文件会抹掉事件</td><td>两个文件需分别读取，存在一致性窗口</td></tr>
+    <tr><td>确定性 eventId + 唯一 runId</td><td>可幂等去重，无需外部状态</td><td>runId 必须每轮唯一，否则 id 碰撞（踩过坑）</td></tr>
+    <tr><td>静态 deny 高于人工批准</td><td>危险命令不应因误点通过而执行</td><td>特殊场景无法执行被硬拒命令</td></tr>
+    <tr><td>always 按工具名记忆</td><td>参数哈希的等价形式不可靠，语义不透明</td><td>用户需多按几次 y</td></tr>
+    <tr><td>不做成本估算</td><td>Provider 不返回价格，不编造数据</td><td>报告无 Cost per Task 指标</td></tr>
+    <tr><td>不做多 Agent / SQLite / OTel</td><td>单实例可靠性问题未穷尽；规模下 JSONL 够用</td><td>跨会话查询与分布式追踪未实现</td></tr>
+  </table>
+  <div class="note info"><b>决策的共同模式</b>① 先找真实约束再选方案（分文件来自 setTitle 行为，四态来自 Pi 事件顺序）；② 确定性优先于便利（安全默认拒绝、分母 0 返回 0）；③ 如实声明边界（不编造成本、不冒充重试率）。</div>
+</section>
+
+<!-- 12 -->
+<section id="qa">
+  <h2><span class="num">12</span>面试问答</h2>
+  <p class="lead">点击展开。答案要点来自真实实现，可直接口述。</p>
+
+  <details><summary>为什么不用 Ink 做全屏 TUI？</summary><div class="ans">
+    <p>会话持续性靠循环，不靠渲染。全屏 TUI 提供滚动与状态栏，但不解决上下文延续——用户真正的痛点是后者。项目已实现 REPL + 斜杠命令，12 条交互循环测试 + 14 条斜杠命令测试覆盖。</p>
+    <p>代价是没有折叠面板与焦点管理，多视图切换靠斜杠命令而非 Tab。</p>
+  </div></details>
+
+  <details><summary>为什么不自研 Agent Loop？</summary><div class="ans">
+    <p>差异化就在"循环属于 Pi"。自研会丢掉核心卖点，而且流式解析、终止判断是成熟能力，重复实现不产生工程深度。本项目把精力放在五个策略槽位与可观测性上。</p>
+  </div></details>
+
+  <details><summary>怎么证明事件幂等？</summary><div class="ans">
+    <p><code>eventId = ${runId}:${sequence}</code> 确定性生成，SessionManager 读取时按 eventId 去重。相关测试在 <code>tests/event-store.test.ts</code>。</p>
+    <p>但这里踩过坑：runId 曾恒为 <code>pi-run</code>，第二个 run 的事件 id 与第一个重复被全部丢弃（FIX-004）。修复后每次 prompt 生成 uuidv7 runId。</p>
+  </div></details>
+
+  <details><summary>怎么证明取消处理正确？</summary><div class="ans">
+    <p>端到端两次 abort 只有 1 个 <code>run_end</code>，终态唯一。Ctrl+C 取消当前运行而不杀进程，空闲时退出。细节见 <code>docs/工具状态与取消传播.md</code>。</p>
+  </div></details>
+
+  <details><summary>Approve 和 Completed 有什么区别？为什么？</summary><div class="ans">
+    <p>Pi 在审批钩子之前就发 <code>tool_execution_start</code>，所以 <code>tool_start</code> 语义是"准备调用"而非"已执行"。授权由 <code>tool_approved</code> 单独表示，被拒时用 <code>tool_rejected</code> 且绝无 <code>tool_end</code>。</p>
+    <p>没有改 SDK 事件顺序，而是修正产品级事件语义，并用 <code>validateToolSequence()</code> 锁住不变量。</p>
+  </div></details>
+
+  <details><summary>权限系统能否防止所有恶意命令？</summary><div class="ans">
+    <p>不能，也不声称能。它是审批层 + 工作区路径守卫，不是 OS 沙箱。被批准的命令拥有与当前用户相同的权限。文件工具做双侧 realpath 规范化阻止符号链接逃逸；bash 命令做风险分类，SAFE 动词也要过路径守卫（FIX-010）。</p>
+    <p>需要运行真正不可信代码时，请用容器或虚拟机隔离——这一点写进了 README 安全边界。</p>
+  </div></details>
+
+  <details><summary>失败时怎么定位问题？</summary><div class="ans">
+    <ul>
+      <li><code>/trace [filter]</code> 回放事件链，filter 支持 all/llm/tool/agent/error</li>
+      <li><code>/metrics</code> 看成功率、工具失败率、token、耗时</li>
+      <li><code>&lt;id&gt;.events.jsonl</code> 原始事件可直接读</li>
+      <li><code>docs/修复文档.md</code> 15 条记录，每条回答症状/根因/修法/验证</li>
+    </ul>
+  </div></details>
+
+  <details><summary>warnings 能当重试率吗？</summary><div class="ans">
+    <p>不能。当前 <code>notice</code> 的发出点是"模型无文本"告警，不是重试计数。项目没有单独的重试事件，报告里如实标注这一点，不编造指标。</p>
+  </div></details>
+
+  <details><summary>会话恢复等于执行恢复吗？</summary><div class="ans">
+    <p>不等于。恢复的只是聊天记录（定稿消息），执行状态、进行中的工具调用、外部副作用都不恢复。Replay 未实现，这是明确的范围选择，写进了使用指南的能力边界。</p>
+  </div></details>
+
+  <details><summary>Agent 评估与传统单测的区别？</summary><div class="ans">
+    <p>单测验证确定性逻辑，断言输入输出；Agent 输出不确定，需要指标（成功率、工具失败率、token、耗时）与数据集回归（passRate）来衡量。本项目两者都有：218 条单测 + 数据集评估 + <code>--compare</code> 版本对比。</p>
+  </div></details>
+
+  <details><summary>项目最大的技术短板是什么？</summary><div class="ans">
+    <p>三点如实说明：① <code>runtime.ts</code> 单测覆盖低，因为 Agent 循环由 SDK 在真实运行时驱动，靠 E2E 间接验证；② 真实 provider 稳定性受限于服务端超时，历史实测 3 次中 2 次超时；③ 无跨会话查询、无成本估算、无多 Agent 编排。</p>
+    <p>这些都不是隐藏缺陷，在可靠性报告中有明确记录。</p>
+  </div></details>
+
+  <details><summary>版本管理有个不一致：--version 是 0.1.0，CHANGELOG 到 v0.9.7？</summary><div class="ans">
+    <p>确实存在：<code>src/version.ts</code> 的 VERSION 常量仍是 <code>0.1.0</code>，而 CHANGELOG 按迭代阶段推进到 v0.9.7。这是版本标识与实际迭代不同步的工程卫生问题。</p>
+    <p>面试时如实说明即可——它恰好体现了"不隐瞒已知不一致"的态度。实际修复很简单：把 VERSION 改为当前版本并补一条 CHANGELOG。</p>
+  </div></details>
+</section>
+
+<!-- 13 -->
+<section id="quick">
+  <h2><span class="num">13</span>速查表</h2>
+  <h3>常用命令</h3>
+  <pre><code>minipi                       <span class="c-com"># 交互对话（真实模型，需密钥）</span>
+minipi --mock                <span class="c-com"># 无密钥演示</span>
+minipi continue              <span class="c-com"># 恢复会话（多个时列出候选）</span>
+minipi -p "任务"             <span class="c-com"># 一次性执行</span>
+minipi --plan                <span class="c-com"># 只读模式</span>
+minipi --help                <span class="c-com"># 完整命令表</span>
+
+/continue /resume /sessions /new /clear   <span class="c-com"># 会话</span>
+/trace [filter] /metrics /status          <span class="c-com"># 可观测</span>
+/skills /mcp /compact /model [ref]        <span class="c-com"># 扩展</span>
+/help /exit                               <span class="c-com"># 其他</span>
+
+npm run typecheck &amp;&amp; npm run lint &amp;&amp; npm test &amp;&amp; npm run build</code></pre>
+
+  <h3>文档地图</h3>
+  <div class="grid g2">
+    <div class="card"><h4>入门</h4><p><code>docs/从零开始使用.md</code> · <code>README.md</code> · <code>demo/run-demo.mjs</code></p></div>
+    <div class="card"><h4>设计</h4><p><code>docs/架构设计文档.md</code> · <code>docs/技术决策记录.md</code> · <code>docs/CONTRACT_NOTES.md</code></p></div>
+    <div class="card"><h4>证据</h4><p><code>docs/修复文档.md</code> · <code>docs/测试用例.md</code> · <code>docs/性能与可靠性报告.md</code> · <code>test-artifacts/</code></p></div>
+    <div class="card"><h4>专项</h4><p><code>docs/执行链路追踪.md</code> · <code>docs/人工审批回调.md</code> · <code>docs/Agent评估中心.md</code> · <code>docs/工具状态与取消传播.md</code></p></div>
+  </div>
+
+  <div class="note info"><b>一条主线讲完</b>事件一等公民 → 权限闸门分层 → 副作用可恢复 → 质量可度量。四块都落在真实代码、可复现测试与带 commit 的修复记录上。</div>
+</section>
+
+<div class="foot">Minimal Pi Harness · 架构与面试指南 · 基于 2026-12-06 源码与实测数据生成</div>
+</main>
+</div>
+
+<script>
+  // 导航高亮
+  const links = Array.from(document.querySelectorAll('#nav a'));
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const a = links.find(l => l.getAttribute('href') === '#' + e.target.id);
+        if (a) a.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-80px 0px -75% 0px' });
+  sections.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>
