@@ -9,7 +9,13 @@ import {
   type StreamFn,
 } from "@earendil-works/pi-agent-core";
 import type { Model } from "@earendil-works/pi-ai";
-import type { AgentEvent, AgentEventBody, RunStatus } from "../contracts/events.js";
+import {
+  makeEventId,
+  resolveParentEventId,
+  type AgentEvent,
+  type AgentEventBody,
+  type RunStatus,
+} from "../contracts/events.js";
 import type { TaggedError } from "../contracts/errors.js";
 import { PermissionManager } from "../permissions/manager.js";
 import { HookBus } from "../features/hooks.js";
@@ -73,6 +79,8 @@ export class TinyCodeRuntime {
   private status: RunStatus = "completed";
   private error?: TaggedError;
   private eventCount = 0;
+  /** 当前 turn 的事件 id；用于给 message/tool 事件挂父节点。 */
+  private currentTurnEventId?: string;
   private subscribers: Array<(event: AgentEvent) => void> = [];
   /** 本次 run 的 token 累计；由 assistant 消息的 message_end 事件写入。 */
   private inputTokens = 0;
@@ -126,6 +134,7 @@ export class TinyCodeRuntime {
     this.error = undefined;
     this.eventCount = 0;
     this.sequence = 0;
+    this.currentTurnEventId = undefined;
     // 每轮增量以空文本为基准；不清零会让第 2 轮起 delta 错位或整段丢失。
     this.lastAssistantText = "";
     this.modelError = undefined;
@@ -300,7 +309,21 @@ export class TinyCodeRuntime {
   }
 
   private emit(body: AgentEventBody): void {
-    const event = { ...body, runId: "pi-run", sequence: this.sequence++, at: Date.now() } as AgentEvent;
+    const runId = "pi-run";
+    const sequence = this.sequence++;
+    const eventId = makeEventId(runId, sequence);
+    const event = {
+      ...body,
+      eventId,
+      sessionId: this.options.session?.id ?? "",
+      runId,
+      sequence,
+      at: Date.now(),
+      parentEventId: resolveParentEventId(body.type, runId, this.currentTurnEventId),
+    } as AgentEvent;
+    // turn_start 自身即成为后续 message/tool 的父节点；turn_end 后清空。
+    if (body.type === "turn_start") this.currentTurnEventId = eventId;
+    if (body.type === "turn_end") this.currentTurnEventId = undefined;
     this.eventCount += 1;
     for (const listener of this.subscribers) {
       try {

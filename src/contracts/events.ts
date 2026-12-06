@@ -28,12 +28,62 @@ export type RunStatus =
   | "aborted";
 
 interface EventBase {
+  /**
+   * 全局事件 id，格式 `${runId}:${sequence}`。
+   *
+   * 确定性生成而非随机 UUID：重复投递的事件可按 id 去重，
+   * 这是事件日志幂等消费的基础。
+   */
+  eventId: string;
+  /** 所属会话 id；无会话（如一次性 --list-sessions）时为空串。 */
+  sessionId: string;
   /** 所属 run 的 id，用于把事件归并到一次运行。 */
   runId: string;
   /** 单次 run 内单调递增，从 0 开始；不复用、不重排。 */
   sequence: number;
   /** 事件产生时刻（epoch 毫秒）。 */
   at: number;
+  /**
+   * 父事件 id，构成 run → turn → message/tool 四级链路。
+   * run 级事件无父节点，值为 undefined。
+   */
+  parentEventId?: string;
+}
+
+/**
+ * 生成确定性事件 id。
+ *
+ * @param runId    所属 run。
+ * @param sequence run 内序号。
+ * @returns 形如 `run-1:0` 的事件 id。
+ */
+export function makeEventId(runId: string, sequence: number): string {
+  return `${runId}:${sequence}`;
+}
+
+/**
+ * 按事件类型推导父事件。
+ *
+ * 规则：run 级事件无父；turn 事件挂 run_start；message/tool 挂当前 turn_start。
+ * 纯函数——不读运行时状态，当前 turn 由调用方传入。
+ *
+ * @param type              事件类型。
+ * @param runId             所属 run。
+ * @param turnStartEventId  当前 turn 的事件 id；不在 turn 内时为 undefined。
+ * @returns 父事件 id；run 级事件返回 undefined。
+ */
+export function resolveParentEventId(
+  type: AgentEvent["type"],
+  runId: string,
+  turnStartEventId?: string,
+): string | undefined {
+  if (type === "run_start" || type === "run_end" || type === "notice" || type === "usage_reported") {
+    return undefined;
+  }
+  if (type === "turn_start" || type === "turn_end") {
+    return makeEventId(runId, 0); // run_start 的 sequence 恒为 0
+  }
+  return turnStartEventId;
 }
 
 export type AgentEvent =
@@ -132,6 +182,6 @@ export type AgentEvent =
  */
 export type AgentEventBody = AgentEvent extends infer Event
   ? Event extends AgentEvent
-    ? Omit<Event, "runId" | "sequence" | "at">
+    ? Omit<Event, "runId" | "sequence" | "at" | "eventId" | "sessionId" | "parentEventId">
     : never
   : never;
