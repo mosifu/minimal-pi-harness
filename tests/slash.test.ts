@@ -26,6 +26,7 @@ function makeDeps(overrides: Partial<SlashDeps> = {}): SlashDeps & { calls: stri
     availableModels: () => ["dashscope/test", "mock/mock"],
     switchModel: async (ref) => { calls.push(`model:${ref}`); },
     compact: async () => { calls.push("compact"); return true; },
+    readEvents: () => [],
     requestExit: () => { calls.push("exit"); },
     ...overrides,
     calls,
@@ -45,7 +46,8 @@ describe("斜杠命令解析", () => {
   });
 
   it("帮助文本覆盖所有已实现命令", () => {
-    expect(COMMAND_NAMES.size).toBe(11);
+    expect(COMMAND_NAMES.size).toBe(12);
+    expect(COMMAND_NAMES.has("/trace")).toBe(true);
     for (const name of COMMAND_NAMES) expect(name.startsWith("/")).toBe(true);
     expect(HELP_LINES.every((line) => line.startsWith("/"))).toBe(true);
   });

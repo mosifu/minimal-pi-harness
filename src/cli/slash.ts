@@ -1,3 +1,5 @@
+import { formatTrace, renderTrace, type TraceFilter } from "./trace.js";
+
 /**
  * 斜杠命令解析与执行。
  *
@@ -33,6 +35,8 @@ export interface SlashDeps {
   switchModel: (ref: string) => Promise<void>;
   /** 手动触发压缩；返回是否发生压缩。 */
   compact: () => Promise<boolean>;
+  /** 读取当前会话的事件日志。 */
+  readEvents: () => import("../contracts/events.js").AgentEvent[];
   /** 请求退出交互循环；由 REPL 注入。独立调用时可省略。 */
   requestExit?: () => void;
 }
@@ -69,6 +73,7 @@ export const HELP_LINES: readonly string[] = [
   "/skills            列出已发现的技能",
   "/mcp               显示 MCP 服务器状态",
   "/compact           手动触发上下文压缩",
+  "/trace [filter]    回放执行事件链；filter=all|llm|tool|agent|error",
   "/status            显示当前会话与配置状态",
   "/exit              退出交互模式",
 ];
@@ -155,6 +160,16 @@ export async function executeSlashCommand(input: string, deps: SlashDeps): Promi
     case "/compact": {
       const done = await deps.compact();
       return [done ? "已压缩旧消息。" : "上下文未超过阈值，无需压缩。"];
+    }
+
+    case "/trace": {
+      const events = deps.readEvents();
+      if (events.length === 0) return ["还没有事件记录。"];
+      const valid: TraceFilter[] = ["all", "llm", "tool", "agent", "error"];
+      const filter = (valid.includes(argument as TraceFilter) ? argument : "all") as TraceFilter;
+      const lines = formatTrace(events, filter);
+      if (lines.length === 0) return [`没有匹配 ${filter} 的事件。`];
+      return [`=== Execution trace (${lines.length} events, filter=${filter}) ===`, ...renderTrace(lines)];
     }
 
     case "/status":

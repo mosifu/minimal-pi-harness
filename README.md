@@ -68,7 +68,7 @@ npm test
 npm run build
 ```
 
-当前 125 条测试，全部离线可跑：工具 17、Pi 适配 13、事件映射 15、权限回归 2、项目记忆 4、配置 5、百炼 provider 1、会话 8、增量与错误终态 9、Skills 8、MCP 8、元数据 4、压缩 8、斜杠命令 15、交互循环 8。
+当前 146 条测试，全部离线可跑：工具 17、Pi 适配 13、事件映射 15、事件契约 5、事件存储 8、trace 8、权限回归 2、项目记忆 4、配置 5、百炼 provider 1、会话 8、增量与错误终态 9、Skills 8、MCP 8、元数据 4、压缩 8、斜杠命令 15、交互循环 8。
 `npm run test:coverage` 输出 V8 覆盖率（当前行 78.36% / 分支 60.11% / 函数 79.78%）。
 
 ## 安全边界
@@ -95,6 +95,7 @@ npm run build
 - `docs/MCP接入.md`：stdio 多服务器并行、四道故障隔离防线与工具注入。
 - `docs/自动压缩摘要.md`：LLM 摘要、降级路径与依赖倒置设计。
 - `docs/交互模式与斜杠命令.md`：多轮会话循环与命令系统。
+- `docs/执行链路追踪.md`：事件落盘、关联字段与 /trace 命令。
 
 ## 当前状态
 
@@ -106,7 +107,7 @@ npm run build
 
 已实现：自动压缩摘要（LLM 摘要 + 降级占位）。
 
-已实现：交互式 REPL 多轮对话 + 11 条斜杠命令（2026-12-06）。全屏渲染 TUI 仍不在目标内。
+已实现：交互式 REPL + 12 条斜杠命令、执行链路追踪（2026-12-06）。全屏渲染 TUI 仍不在目标内。
 
 运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`、
 `@modelcontextprotocol/sdk`（MCP stdio 协议，官方 SDK 避免自研 JSON-RPC）。Node 22+。

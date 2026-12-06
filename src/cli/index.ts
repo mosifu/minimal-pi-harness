@@ -294,6 +294,7 @@ async function main(): Promise<number> {
         currentModelLabel = `${parsed.provider ?? "auto"}/${parsed.model ?? "default"}`;
       },
       compact: () => runtime.compactNow(),
+      readEvents: () => sessionManager.readEvents(),
     },
   });
   await mcp.shutdown();

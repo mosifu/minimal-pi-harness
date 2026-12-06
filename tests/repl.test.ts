@@ -42,6 +42,7 @@ function makeDeps(lines: Array<string | null>, overrides: Partial<ReplDeps> = {}
     availableModels: () => [],
     switchModel: async () => {},
     compact: async () => true,
+    readEvents: () => [],
     requestExit: () => {},
   };
   const deps: ReplDeps = {

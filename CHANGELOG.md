@@ -5,6 +5,41 @@
 
 ---
 
+## v0.8.0 — 2026-12-06 · 阶段一：执行链路可观测
+
+**主题**：把已有的产品级事件从"内存里流过"变成"可持久化的工程数据"。
+**来源**：与 ChatGPT 讨论"参考 Claude Code 做求职项目"后，收敛出的三阶段方案第一阶段。
+**原则**：不照搬"自研 Agent Loop"——本项目核心决策仍是"循环属于 Pi，策略属于我们"。
+
+### 变更（三次小步提交）
+
+1. `5f16415` 事件契约补关联字段：`eventId`（确定性 `${runId}:${sequence}`）、
+   `sessionId`、`parentEventId`，构成 run → turn → message/tool 四级链路。
+2. `c86582c` 事件独立落盘：`SessionStorage.appendEvent/loadEvents`、
+   `SessionManager.recordEvent/readEvents`、`runtime.emit` 同步落盘。
+   **关键坑**：`setTitle()` 会原子重写消息文件，事件必须写独立文件，否则被静默抹掉。
+3. 本次：`/trace [filter]` 命令，支持 all/llm/tool/agent/error 过滤。
+
+### 新增
+
+- `src/cli/trace.ts`：`formatTrace()` / `renderTrace()` 纯函数。
+- `docs/执行链路追踪.md`：设计来源、独立文件理由、边界。
+- 测试：事件契约 5 + 事件存储 8 + trace 8 = 21 条。
+
+### 验证
+
+- 测试 **125 → 146 条**，17 个文件全过；四门禁全绿。
+- 端到端落盘：一次 run 写出 13 条事件，`turn_start.parentEventId = pi-run:0`。
+- 端到端 `/trace tool`：正确回放 `ls` 的 start/end 与耗时。
+
+### 边界
+
+- 事件只从当前会话读取；跨会话查询未实现。
+- Replay（从事件恢复执行）未实现——落盘是前提不是全部，恢复涉及外部副作用保护。
+- `message_delta` 高频落盘的 IO 开销，长会话需评估。
+
+---
+
 ## v0.7.0 — 2026-12-06 · 交互式 REPL 与斜杠命令
 
 **主题**：解决"终端每次输入都是新对话"的基础体验缺陷。
