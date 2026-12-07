@@ -15,7 +15,8 @@ import { loadConfig, parseModelRef } from "../config/loader.js";
 import { SessionManager } from "../session/manager.js";
 import { renderHistory } from "./history.js";
 import { CostLedger } from "../cost/ledger.js";
-import { calculateCost, formatCost } from "../cost/pricing.js";
+import { formatCost } from "../cost/pricing.js";
+import { recordUsage } from "../cost/recorder.js";
 import { parseSessionChoice, readOneLine, renderSessionChoices } from "./session-choice.js";
 import { runRepl } from "./repl.js";
 import { SkillRegistry, createLoadSkillTool } from "../skills/registry.js";
@@ -397,6 +398,14 @@ async function main(): Promise<number> {
       mode,
       initialMessages,
       onExit: () => { void mcp.shutdown(); },
+      // 与 REPL 共用同一条账务链路：TUI 不走 render()，费用必须显式落盘。
+      onEventPersist: (event) => {
+        recordUsage(event, {
+          ledger: costLedger,
+          getSessionId: () => sessionId,
+          getModel: () => currentModelLabel,
+        });
+      },
     });
     await mcp.shutdown();
     return 0;
@@ -453,32 +462,7 @@ function createRender(
       break;
     case "usage_reported": {
       // token 是真实模型返回值；mock 模式下为 0，属预期。
-      const model = getModel();
-      const breakdown = calculateCost(
-        model,
-        {
-          inputTokens: event.usage.inputTokens,
-          outputTokens: event.usage.outputTokens,
-          ...(event.usage.cacheReadTokens !== undefined
-            ? { cacheReadTokens: event.usage.cacheReadTokens }
-            : {}),
-          ...(event.usage.cacheWriteTokens !== undefined
-            ? { cacheWriteTokens: event.usage.cacheWriteTokens }
-            : {}),
-        },
-        event.at,
-      );
-      try {
-        ledger.append({
-          sessionId: getSessionId() ?? "",
-          runId: event.runId,
-          at: event.at,
-          model,
-          cost: breakdown,
-        });
-      } catch {
-        // 台账写入失败不影响 Agent 循环；费用行仍展示，用户可见。
-      }
+      const breakdown = recordUsage(event, { ledger, getSessionId, getModel })!;
       const cacheNote = event.usage.cacheReadTokens !== undefined
         ? ` cache=${event.usage.cacheReadTokens}` : "";
       const costText = breakdown.unpriced

@@ -5,6 +5,31 @@
 
 ---
 
+## v0.10.1 — 2026-12-07 · TUI 实测缺陷修复
+
+**主题**：用户实测 `minipi --tui --mock` 暴露的三处缺陷，一次性从架构层修复。
+
+### 修复
+
+1. **新会话刷 40 行"没有可展示文本"**：`renderHistory([])` 的提示被当成历史，
+   且 App 在 useEffect 订阅导致重渲染时重复 push。改为 `historyLines()` 对空历史返回空数组。
+2. **`/exit` 后仍能输入**：`requestExit` 缺少 `instance.unmount()`。
+   抽出 `createExitHandler()`，顺序为标记 → unmount → 宿主回调，可测试。
+3. **费用仍显示 0**：TUI 绕过 CLI 的 `render()`，费用落盘逻辑藏在其中。
+   抽出 `src/cost/recorder.ts` 的 `recordUsage()`，两个宿主共用。
+
+### 架构调整
+
+- `runTui` 成为唯一事件订阅点，App 改为纯受控组件（仅持有输入框与 pending）。
+  业务逻辑不再依赖 React 生命周期——这是三个缺陷的共同根源。
+
+### 验证
+
+- 新增 14 条测试（TUI 11、recorder 3），全量 **246 → 253 条**，四门禁全绿。
+- 记录为 FIX-017。
+
+---
+
 ## v0.10.0 — 2026-12-07 · 全屏 TUI 与费用管理
 
 **主题**：Ink 全屏界面 + 按真实定价记录每次 run 的 token 与费用。
