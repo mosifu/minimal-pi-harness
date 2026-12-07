@@ -135,6 +135,7 @@
   <a href="#events">05 · 事件模型</a>
   <a href="#perm">06 · 权限与工具状态</a>
   <a href="#session">07 · 会话与恢复</a>
+  <a href="#tui-cost">07+ · TUI 与费用</a>
   <a href="#eval">08 · 评估体系</a>
   <a href="#extension">09 · 扩展机制</a>
   <a href="#quality">10 · 质量与故障</a>
@@ -158,9 +159,9 @@
 
   <div class="grid g4">
     <div class="card stat"><b>47</b><span>源文件 / 5818 行</span></div>
-    <div class="card stat"><b>218</b><span>测试 / 24 文件</span></div>
+    <div class="card stat"><b>246</b><span>测试 / 27 文件</span></div>
     <div class="card stat"><b>12</b><span>产品级事件类型</span></div>
-    <div class="card stat"><b>15</b><span>已归档修复记录</span></div>
+    <div class="card stat"><b>16</b><span>已归档修复记录</span></div>
   </div>
 
   <h3>与 Claude Code / Codex 的异同</h3>
@@ -506,7 +507,38 @@
   <h3>会话内命令</h3>
   <p><code>/continue</code> 切回上一段对话 · <code>/resume &lt;id&gt;</code> 精确切换 · <code>/sessions</code> 列出 · <code>/new</code> 新建 · <code>/clear</code> 清空上下文。恢复时统一调用 <code>renderHistory()</code> 展示历史，只显示 user/assistant 文本，过滤工具调用避免刷屏。</p>
 
-  <div class="note"><b>易漏的缺陷（FIX-015）</b>恢复分支曾漏设 <code>sessionId</code>——上下文恢复了，但后续消息写到新会话。用户当下看到正确历史，重开才发现丢失。这类缺陷单测难覆盖，靠沿数据流逐个检查赋值点发现。</div>
+  <div class="note"><b>易漏的缺陷（FIX-015 / FIX-016）</b>恢复分支与普通启动分支都曾漏设 <code>sessionId</code>——上下文恢复了，但后续消息和费用记到空会话或新会话。用户当下看到正确历史，重开才发现丢失。同类缺陷在不同分支重复出现，说明补丁式修复不够；正确做法是把变量的所有赋值点列出来逐个检查。</div>
+</section>
+
+<!-- TUI 与费用 -->
+<section id="tui-cost">
+  <h2><span class="num">07+</span>全屏 TUI 与费用管理</h2>
+  <p class="lead">2026-12-07 新增两块能力：Ink 全屏界面（ADR-009）与按真实定价计费（ADR-010）。</p>
+
+  <h3>全屏 TUI</h3>
+  <div class="grid g2">
+    <div class="card"><h4>渲染层，不是循环层</h4><p><code>--tui</code> 用 Ink 8 + React 19 渲染滚动对话区、审批条、底部状态栏。runtime、slash 命令、权限、费用全部复用，业务逻辑零重复。</p></div>
+    <div class="card"><h4>事件驱动重绘</h4><p>只有新事件 / 输入变化 / 命令返回才 setState——没有定时器、没有幽灵刷新。流式 delta 合并进同一行，一次 run 不产生数百行。</p></div>
+    <div class="card"><h4>优雅降级</h4><p>非 TTY（管道 / CI）自动回退原 REPL。命令不会报错，自动化脚本不受影响。</p></div>
+    <div class="card"><h4>审批桥接</h4><p>runtime 的审批回调返回 Promise，React 状态提供 y/l/n 按钮，答复 resolve 回 runtime。安全默认不变。</p></div>
+  </div>
+
+  <h3>费用管理</h3>
+  <table>
+    <tr><th>时段</th><th>输入</th><th>输出</th><th>缓存命中</th></tr>
+    <tr><td>闲时（东八区 22:00–08:00）</td><td>¥1 / 百万</td><td>¥4 / 百万</td><td>¥0.02 / 百万</td></tr>
+    <tr><td>忙时（其余）</td><td>¥2 / 百万</td><td>¥8 / 百万</td><td>¥0.04 / 百万</td></tr>
+  </table>
+  <div class="flow">
+    <div class="step"><b>usage_reported</b><span>带 at 时间戳与 token</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>calculateCost</b><span>UTC+8 判闲忙</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>费用台账</b><span>costs.jsonl</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>/cost 与 TUI 状态栏</b><span>实时展示</span></div>
+  </div>
+  <div class="note ok"><b>口径要点</b>① cacheRead 是 input 的子集，普通输入 = input − cacheRead；② 缓存写入按普通输入价（价格页未单列，取保守值）；③ provider 未报告缓存时不猜测，全按普通价；④ 未定价模型显示"未定价"而非 0 元——把"未知"和"免费"区分开。</div>
 </section>
 
 <!-- 08 -->
@@ -523,6 +555,7 @@
     <tr><td>token / 耗时</td><td><code>usage_reported</code></td><td>Provider 真实返回值，不估算</td></tr>
     <tr><td>轮数</td><td><code>turn_start</code></td><td>模型往返次数</td></tr>
     <tr><td>告警数</td><td><code>notice(level=warn)</code></td><td>不等于重试数——如实标注</td></tr>
+    <tr><td>费用</td><td><code>usage_reported.at</code> + token</td><td>按东八区闲忙判定价，台账 <code>costs.jsonl</code></td></tr>
   </table>
   <p class="muted">分母为 0 一律返回 0，不产生 NaN。空数据集报告可安全读取。</p>
 
@@ -564,7 +597,7 @@ minipi --compare old.json new.json</code></pre>
   <h2><span class="num">10</span>质量与故障</h2>
   <h3>门禁与覆盖率</h3>
   <div class="grid g4">
-    <div class="card stat"><b>218</b><span>测试全过</span></div>
+    <div class="card stat"><b>246</b><span>测试全过</span></div>
     <div class="card stat"><b>78.43%</b><span>语句覆盖</span></div>
     <div class="card stat"><b>65.92%</b><span>分支覆盖</span></div>
     <div class="card stat"><b>80.84%</b><span>行覆盖</span></div>
@@ -580,7 +613,7 @@ minipi --compare old.json new.json</code></pre>
   </table>
   <p class="muted">结论：超时发生在 provider 请求阶段，不是代码缺陷。依据是错误来自 Pi 的 <code>AssistantMessage.errorMessage</code>、同一构建产物第 3 次成功、mock 链路从不超时。</p>
 
-  <h3>15 条修复记录的分类</h3>
+  <h3>16 条修复记录的分类</h3>
   <div class="grid g4">
     <div class="card"><h4>功能性 <span class="pill p-blue">3</span></h4><p>流式丢失、mock 误报、错误终态误报</p></div>
     <div class="card"><h4>权限安全 <span class="pill p-red">4</span></h4><p>Plan Mode 误判、重定向绕过、白名单越界读</p></div>
@@ -596,12 +629,12 @@ minipi --compare old.json new.json</code></pre>
   <table>
     <tr><th style="width:210px">决定</th><th>理由</th><th>代价</th></tr>
     <tr><td>循环由 Pi SDK 持有</td><td>差异化在围绕循环的约束，不在重写循环</td><td>受 Pi 事件顺序约束，深度定制依赖扩展点</td></tr>
-    <tr><td>REPL 而非全屏 TUI</td><td>会话持续性靠循环不靠渲染</td><td>无折叠面板、状态栏、焦点管理</td></tr>
+    <tr><td>全屏 TUI（ADR-009 反转旧决策）</td><td>渲染层叠加在既有循环之上，不取代循环；以 --tui 提供，REPL 保留回退</td><td>新增 ink/react 依赖；需 TTY</td></tr>
     <tr><td>事件与消息分文件</td><td>setTitle 重写消息文件会抹掉事件</td><td>两个文件需分别读取，存在一致性窗口</td></tr>
     <tr><td>确定性 eventId + 唯一 runId</td><td>可幂等去重，无需外部状态</td><td>runId 必须每轮唯一，否则 id 碰撞（踩过坑）</td></tr>
     <tr><td>静态 deny 高于人工批准</td><td>危险命令不应因误点通过而执行</td><td>特殊场景无法执行被硬拒命令</td></tr>
     <tr><td>always 按工具名记忆</td><td>参数哈希的等价形式不可靠，语义不透明</td><td>用户需多按几次 y</td></tr>
-    <tr><td>不做成本估算</td><td>Provider 不返回价格，不编造数据</td><td>报告无 Cost per Task 指标</td></tr>
+    <tr><td>按真实定价计费（ADR-010）</td><td>用户提供定价截图后价格成为可验证事实；按事件时戳判闲忙</td><td>价格变更需改定价表；未录入模型显示未定价</td></tr>
     <tr><td>不做多 Agent / SQLite / OTel</td><td>单实例可靠性问题未穷尽；规模下 JSONL 够用</td><td>跨会话查询与分布式追踪未实现</td></tr>
   </table>
   <div class="note info"><b>决策的共同模式</b>① 先找真实约束再选方案（分文件来自 setTitle 行为，四态来自 Pi 事件顺序）；② 确定性优先于便利（安全默认拒绝、分母 0 返回 0）；③ 如实声明边界（不编造成本、不冒充重试率）。</div>
@@ -612,9 +645,13 @@ minipi --compare old.json new.json</code></pre>
   <h2><span class="num">12</span>面试问答</h2>
   <p class="lead">点击展开。答案要点来自真实实现，可直接口述。</p>
 
-  <details><summary>为什么不用 Ink 做全屏 TUI？</summary><div class="ans">
-    <p>会话持续性靠循环，不靠渲染。全屏 TUI 提供滚动与状态栏，但不解决上下文延续——用户真正的痛点是后者。项目已实现 REPL + 斜杠命令，12 条交互循环测试 + 14 条斜杠命令测试覆盖。</p>
-    <p>代价是没有折叠面板与焦点管理，多视图切换靠斜杠命令而非 Tab。</p>
+  <details><summary>为什么最初不做 TUI，后来又做了？</summary><div class="ans">
+    <p>两次判断针对的不是同一件事。最初否决的理由是"会话持续性靠循环不靠渲染"——这个判断依然成立：
+    TUI 不解决上下文延续。后来用户明确需要全屏体验，于是把渲染层**叠加**在既有循环之上，
+    不取代它。这就是 ADR-009 对 ADR-002 的取代方式。</p>
+    <p>实现上以 <code>--tui</code> 开关提供，原 REPL 保留回退；非 TTY 自动降级。
+    TUI 只做渲染——runtime、slash 命令、权限、费用全部复用，业务逻辑零重复。
+    代价是新增 ink/react 依赖，与 "minimal" 定位有张力。</p>
   </div></details>
 
   <details><summary>为什么不自研 Agent Loop？</summary><div class="ans">
@@ -658,7 +695,7 @@ minipi --compare old.json new.json</code></pre>
   </div></details>
 
   <details><summary>Agent 评估与传统单测的区别？</summary><div class="ans">
-    <p>单测验证确定性逻辑，断言输入输出；Agent 输出不确定，需要指标（成功率、工具失败率、token、耗时）与数据集回归（passRate）来衡量。本项目两者都有：218 条单测 + 数据集评估 + <code>--compare</code> 版本对比。</p>
+    <p>单测验证确定性逻辑，断言输入输出；Agent 输出不确定，需要指标（成功率、工具失败率、token、耗时）与数据集回归（passRate）来衡量。本项目两者都有：246 条单测 + 数据集评估 + <code>--compare</code> 版本对比。</p>
   </div></details>
 
   <details><summary>项目最大的技术短板是什么？</summary><div class="ans">
@@ -666,8 +703,18 @@ minipi --compare old.json new.json</code></pre>
     <p>这些都不是隐藏缺陷，在可靠性报告中有明确记录。</p>
   </div></details>
 
-  <details><summary>版本管理有个不一致：--version 是 0.1.0，CHANGELOG 到 v0.9.7？</summary><div class="ans">
-    <p>确实存在：<code>src/version.ts</code> 的 VERSION 常量仍是 <code>0.1.0</code>，而 CHANGELOG 按迭代阶段推进到 v0.9.7。这是版本标识与实际迭代不同步的工程卫生问题。</p>
+  <details><summary>费用怎么算？缓存命中如何处理？</summary><div class="ans">
+    <p>价格来自用户提供的 DeepSeek-V4.1-Flash-1017 定价页：闲时（东八区 22:00–08:00）
+    输入 1 / 输出 4 / 缓存 0.02 元每百万 token；忙时 2 / 8 / 0.04。</p>
+    <p>三个关键口径：① 用事件时戳换算 UTC+8 判闲忙，不依赖本机时区；
+    ② SDK 的 input 是总量、cacheRead 是子集，故普通输入 = input − cacheRead；
+    ③ provider 未报告缓存字段时不猜测，全部按普通输入价计。</p>
+    <p>此前 event-mapper 只读 input/output，缓存字段被丢弃——本轮一并补全才有数据可算。
+    未录入定价的模型显示"未定价"而非 0 元，避免把未知伪装成免费。</p>
+  </div></details>
+
+  <details><summary>版本管理有个不一致：--version 是 0.1.0，CHANGELOG 已到 v0.10.0？</summary><div class="ans">
+    <p>确实存在：<code>src/version.ts</code> 的 VERSION 常量仍是 <code>0.1.0</code>，而 CHANGELOG 按迭代阶段推进到 v0.10.0。这是版本标识与实际迭代不同步的工程卫生问题。</p>
     <p>面试时如实说明即可——它恰好体现了"不隐瞒已知不一致"的态度。实际修复很简单：把 VERSION 改为当前版本并补一条 CHANGELOG。</p>
   </div></details>
 </section>

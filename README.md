@@ -16,6 +16,8 @@
 ## 它能做什么
 
 - 接收一条提示词，驱动模型流式输出并调用工具。
+- 提供全屏 TUI（`minipi --tui`）与普通 REPL 两种界面；状态栏实时显示 token 与费用。
+- 按请求时刻自动判断闲忙，记录每次 run 的输入/输出/缓存 token 与费用，支持 `/cost` 查询。
 - 内置七件工具：`read`、`write`、`edit`、`bash`、`grep`、`find`、`ls`。
 - 执行前做风险分级与四站权限闸门；越界路径由符号链接感知的守卫拒绝。
 - 记录产品级事件序列（带单调序号），可供 UI 与测试消费。
@@ -130,7 +132,7 @@ npm run build
 
 已实现：自动压缩摘要（LLM 摘要 + 降级占位）。
 
-已实现：交互式 REPL + 12 条斜杠命令、执行链路追踪、人工审批回调、工具状态分离、取消传播与 Agent 评估中心（2026-12-06）。全屏渲染 TUI 仍不在目标内。
+已实现：Ink 全屏 TUI（--tui）与普通 REPL 双界面、15 条斜杠命令、执行链路追踪、人工审批回调、工具状态分离、取消传播、Agent 评估中心与 token 费用台账（2026-12-07）。
 
 运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`、
 `@modelcontextprotocol/sdk`（MCP stdio 协议，官方 SDK 避免自研 JSON-RPC）。Node 22+。

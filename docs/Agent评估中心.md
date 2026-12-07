@@ -100,6 +100,7 @@ node dist/cli/index.js --compare old.json new.json
 - `warnings` 不等于重试率——当前 `notice` 发出点是"模型无文本"告警，不是重试计数。
   要测重试率需单独事件，未实现。
 - 数据集判定只支持文本包含与终态；不支持结构化断言或 LLM-as-judge。
-- 成本（Cost per Task）未实现——Provider 不返回价格，不估算。
+- 成本不在单测报告中：按 run 的费用记入 `~/.minipi/costs.jsonl`，用 `/cost` 查询；
+  数据集评估不输出 Cost per Task，避免把不同任务的成本混为均值。
 - 每个 case 的轮数与工具失败拆分未写入报告（报告中如实填 0），
   完整数据仍在事件日志里，可用 `/metrics` 查看。
