@@ -114,6 +114,8 @@
   .note.ok{border-color:var(--green);background:var(--green-soft)}
   .note b{display:block;margin-bottom:3px}
 
+  .seq-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;margin:14px 0}
+  .seq-scroll svg{min-width:940px;margin:0}
   .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:8px 0}
   .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
   .muted{color:var(--sub);font-size:12px}
@@ -264,6 +266,136 @@
   <h2><span class="num">04</span>一次 run 的数据流</h2>
   <p class="lead">从用户输入到终态落盘的完整链路。每一步都有对应事件，可回放、可审计。</p>
 
+  <h3>时序图：一次 run 的交互次序</h3>
+  <p class="muted">实线为调用 / 事件，虚线为返回。每个 <code>emit()</code> 都先把事件落盘，再通知订阅者渲染——落盘失败被吞掉，不影响 UI。</p>
+  <div class="seq-scroll">
+  <svg viewBox="0 0 1180 720" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="11">
+    <defs>
+      <marker id="sa" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+        <path d="M0,0 L9,4.5 L0,9 z" fill="#334155"/></marker>
+      <marker id="sa-blue" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+        <path d="M0,0 L9,4.5 L0,9 z" fill="#2f6feb"/></marker>
+      <marker id="sa-green" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+        <path d="M0,0 L9,4.5 L0,9 z" fill="#1a8a5a"/></marker>
+    </defs>
+
+    <!-- 参与者方框 -->
+    <g text-anchor="middle">
+      <rect x="18"  y="14" width="92" height="38" rx="7" fill="#eef1f6" stroke="#94a3b8"/>
+      <text x="64"  y="37" font-weight="700">用户</text>
+      <rect x="140" y="14" width="110" height="38" rx="7" fill="#eaf1ff" stroke="#2f6feb"/>
+      <text x="195" y="37" font-weight="700" fill="#1e3a6f">REPL / CLI</text>
+      <rect x="280" y="14" width="120" height="38" rx="7" fill="#eaf1ff" stroke="#2f6feb"/>
+      <text x="340" y="37" font-weight="700" fill="#1e3a6f">Runtime</text>
+      <rect x="430" y="14" width="120" height="38" rx="7" fill="#f1ebfc" stroke="#7a4fc9"/>
+      <text x="490" y="37" font-weight="700" fill="#4c2e86">Pi Agent</text>
+      <rect x="580" y="14" width="120" height="38" rx="7" fill="#fff4e2" stroke="#b5761a"/>
+      <text x="640" y="37" font-weight="700" fill="#8a5a12">Provider</text>
+      <rect x="730" y="14" width="126" height="38" rx="7" fill="#fdecea" stroke="#c0392b"/>
+      <text x="793" y="37" font-weight="700" fill="#a5281c">权限闸门</text>
+      <rect x="886" y="14" width="106" height="38" rx="7" fill="#e7f5ef" stroke="#1a8a5a"/>
+      <text x="939" y="37" font-weight="700" fill="#12603f">工具</text>
+      <rect x="1022" y="14" width="140" height="38" rx="7" fill="#e7f5ef" stroke="#1a8a5a"/>
+      <text x="1092" y="37" font-weight="700" fill="#12603f">事件日志 JSONL</text>
+    </g>
+
+    <!-- 生命线 -->
+    <g stroke="#cbd5e1" stroke-dasharray="4 4">
+      <line x1="64"  y1="52" x2="64"  y2="690"/>
+      <line x1="195" y1="52" x2="195" y2="690"/>
+      <line x1="340" y1="52" x2="340" y2="690"/>
+      <line x1="490" y1="52" x2="490" y2="690"/>
+      <line x1="640" y1="52" x2="640" y2="690"/>
+      <line x1="793" y1="52" x2="793" y2="690"/>
+      <line x1="939" y1="52" x2="939" y2="690"/>
+      <line x1="1092" y1="52" x2="1092" y2="690"/>
+    </g>
+
+    <!-- 1 用户输入 -->
+    <line x1="64" y1="82" x2="191" y2="82" stroke="#334155" stroke-width="1.5" marker-end="url(#sa)"/>
+    <text x="128" y="76" text-anchor="middle">输入任务</text>
+    <!-- 2 prompt -->
+    <line x1="195" y1="110" x2="336" y2="110" stroke="#334155" stroke-width="1.5" marker-end="url(#sa)"/>
+    <text x="265" y="104" text-anchor="middle">prompt(text)</text>
+    <!-- 3 runId + run_start -->
+    <path d="M340,132 q26,0 26,12 q0,12 -26,12" fill="none" stroke="#2f6feb" stroke-width="1.5" marker-end="url(#sa-blue)"/>
+    <text x="372" y="141" font-size="10.5">uuidv7 runId · seq=0</text>
+    <line x1="340" y1="168" x2="1088" y2="168" stroke="#2f6feb" stroke-width="1.4" marker-end="url(#sa-blue)"/>
+    <text x="700" y="162" text-anchor="middle" fill="#2f6feb" font-weight="600">emit run_start</text>
+    <!-- 4 agent.prompt -->
+    <line x1="340" y1="196" x2="486" y2="196" stroke="#334155" stroke-width="1.5" marker-end="url(#sa)"/>
+    <text x="413" y="190" text-anchor="middle">agent.prompt → waitForIdle</text>
+
+    <!-- 循环区域 -->
+    <rect x="450" y="216" width="640" height="278" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="5 4"/>
+    <text x="462" y="234" font-size="10.5" fill="#64748b">轮次循环（Pi 持有）</text>
+
+    <!-- 5 streamFn -->
+    <line x1="490" y1="256" x2="636" y2="256" stroke="#334155" stroke-width="1.5" marker-end="url(#sa)"/>
+    <text x="563" y="250" text-anchor="middle">streamFn 流式请求</text>
+    <!-- 6 delta 返回 -->
+    <line x1="640" y1="282" x2="494" y2="282" stroke="#b5761a" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#sa)"/>
+    <text x="567" y="276" text-anchor="middle" fill="#8a5a12">text delta</text>
+    <!-- 7 map + message_delta 落盘 + 渲染 -->
+    <line x1="490" y1="308" x2="1088" y2="308" stroke="#2f6feb" stroke-width="1.4" marker-end="url(#sa-blue)"/>
+    <text x="780" y="302" text-anchor="middle" fill="#2f6feb">mapPiEvent → emit message_delta（落盘）</text>
+    <line x1="340" y1="332" x2="200" y2="332" stroke="#1a8a5a" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#sa-green)"/>
+    <text x="270" y="326" text-anchor="middle" fill="#12603f">订阅者渲染 delta</text>
+    <!-- 8 message_end 定稿 -->
+    <line x1="490" y1="356" x2="1088" y2="356" stroke="#2f6feb" stroke-width="1.4" marker-end="url(#sa-blue)"/>
+    <text x="780" y="350" text-anchor="middle" fill="#2f6feb">emit message_end → session.record 定稿</text>
+
+    <!-- 9 beforeToolCall -->
+    <line x1="490" y1="382" x2="336" y2="382" stroke="#334155" stroke-width="1.5" marker-end="url(#sa)"/>
+    <text x="413" y="376" text-anchor="middle">beforeToolCall</text>
+    <!-- 10 check -->
+    <line x1="340" y1="406" x2="789" y2="406" stroke="#c0392b" stroke-width="1.4" marker-end="url(#sa)"/>
+    <text x="565" y="400" text-anchor="middle" fill="#a5281c">permissions.check(name, args)</text>
+    <!-- 11 decision -->
+    <line x1="793" y1="430" x2="344" y2="430" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#sa)"/>
+    <text x="565" y="424" text-anchor="middle" fill="#a5281c">allow / ask / deny</text>
+    <!-- 12 人工审批 -->
+    <line x1="340" y1="454" x2="68" y2="454" stroke="#c0392b" stroke-width="1.4" marker-end="url(#sa)"/>
+    <text x="204" y="448" text-anchor="middle" fill="#a5281c">ask 时等待 y / l / n</text>
+    <line x1="64" y1="478" x2="336" y2="478" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#sa)"/>
+    <text x="200" y="472" text-anchor="middle" fill="#a5281c">批准 / 拒绝</text>
+    <!-- 13 tool_approved 或 rejected -->
+    <line x1="340" y1="502" x2="1088" y2="502" stroke="#2f6feb" stroke-width="1.4" marker-end="url(#sa-blue)"/>
+    <text x="780" y="496" text-anchor="middle" fill="#2f6feb">emit tool_approved / tool_rejected</text>
+
+    <!-- 14 工具执行（仅 allow 分支） -->
+    <line x1="490" y1="528" x2="935" y2="528" stroke="#334155" stroke-width="1.5" marker-end="url(#sa)"/>
+    <text x="712" y="522" text-anchor="middle">allow → 执行工具</text>
+    <line x1="939" y1="552" x2="494" y2="552" stroke="#1a8a5a" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#sa-green)"/>
+    <text x="716" y="546" text-anchor="middle" fill="#12603f">toolResult</text>
+    <!-- 15 afterToolCall + tool_end -->
+    <line x1="490" y1="576" x2="1088" y2="576" stroke="#2f6feb" stroke-width="1.4" marker-end="url(#sa-blue)"/>
+    <text x="780" y="570" text-anchor="middle" fill="#2f6feb">afterToolCall 截断 → emit tool_end</text>
+
+    <!-- 16 终态 -->
+    <line x1="490" y1="618" x2="1088" y2="618" stroke="#2f6feb" stroke-width="1.4" marker-end="url(#sa-blue)"/>
+    <text x="780" y="612" text-anchor="middle" fill="#2f6feb">emit usage_reported（真实 token / 耗时）</text>
+    <line x1="340" y1="644" x2="1088" y2="644" stroke="#2f6feb" stroke-width="1.4" marker-end="url(#sa-blue)"/>
+    <text x="700" y="638" text-anchor="middle" fill="#2f6feb" font-weight="600">finishRun → emit run_end（去重，唯一终态）</text>
+    <line x1="340" y1="672" x2="200" y2="672" stroke="#1a8a5a" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#sa-green)"/>
+    <text x="270" y="666" text-anchor="middle" fill="#12603f">RunOutcome</text>
+
+    <!-- 图例 -->
+    <g font-size="10">
+      <line x1="40" y1="704" x2="80" y2="704" stroke="#334155" stroke-width="1.5" marker-end="url(#sa)"/>
+      <text x="86" y="708">调用 / 正向事件</text>
+      <line x1="220" y1="704" x2="260" y2="704" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#sa)"/>
+      <text x="266" y="708">返回</text>
+      <line x1="340" y1="704" x2="380" y2="704" stroke="#2f6feb" stroke-width="1.4" marker-end="url(#sa-blue)"/>
+      <text x="386" y="708">产品级事件（同步落盘 + 通知订阅者）</text>
+      <line x1="670" y1="704" x2="710" y2="704" stroke="#c0392b" stroke-width="1.4" marker-end="url(#sa)"/>
+      <text x="716" y="708">权限闸门路径</text>
+    </g>
+  </svg>
+  </div>
+  <div class="note info"><b>读图要点</b>① 事件落盘在 <code>emit()</code> 内同步完成，发生在渲染之前；② <code>tool_start</code> 的语义是"准备调用"，Pi 在审批前就发出，授权由 <code>tool_approved</code> 单独表示；③ 被拒调用只发 <code>tool_rejected</code>，绝不发 <code>tool_end</code>；④ <code>finishRun()</code> 去重保证 <code>run_end</code> 唯一且位于末尾。</div>
+
+  <h3>步骤说明</h3>
   <div class="seq">
     <div class="seq-item"><b>启动与装配</b><p>CLI 解析 argv → 加载配置（CLI &gt; 环境变量 &gt; config.json &gt; mock）→ 恢复或新建会话 → 构造 ModelRegistry / 工具 / 权限 / Hooks / Checkpoint / Skills / MCP → 创建 runtime。</p></div>
     <div class="seq-item"><b>生成唯一 runId</b><p><code>prompt()</code> 内用 uuidv7 生成 <code>currentRunId</code>，sequence 归零，发出 <code>run_start</code>。这是跨 run 事件不串台的关键。</p></div>

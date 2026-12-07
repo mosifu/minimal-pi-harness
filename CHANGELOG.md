@@ -5,6 +5,29 @@
 
 ---
 
+## v0.9.9 — 2026-12-07 · 时序图补全数据流
+
+**主题**：在面试指南的"一次 run 的数据流"章节加入 UML 时序图。
+
+### 变更
+
+- `docs/项目架构与面试指南.html`：
+  - 新增 8 条生命线的时序图（用户 / REPL / Runtime / Pi Agent / Provider /
+    权限闸门 / 工具 / 事件日志），覆盖 run_start → 轮次循环 → 权限闸门 →
+    工具执行 → usage_reported → run_end 的完整交互次序；
+  - 区分四类箭头：调用、返回、产品级事件、权限路径；
+  - 标注四个读图要点：同步落盘、tool_start 语义、被拒无 tool_end、终态去重；
+  - 原步骤列表保留为"步骤说明"，图在上、文字在下。
+
+### 依据
+
+时序图箭头顺序来自 `src/pi/runtime.ts` 的真实调用：
+`emit()` 先 `session.recordEvent()` 落盘再通知订阅者；
+`beforeToolCall()` 调 `permissions.check()` 并在 ask 时等待审批；
+`finishRun()` 用 `runEndEmitted` 去重。
+
+---
+
 ## v0.9.8 — 2026-12-06 · 架构与面试指南页面
 
 **主题**：把架构、数据流转与面试问答做成单文件离线 HTML，便于复习与讲解。
