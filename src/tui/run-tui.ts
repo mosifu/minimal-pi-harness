@@ -18,6 +18,15 @@ export interface TuiDeps {
   onExit: () => void;
   /** 事件落盘副作用（费用台账等）；与 REPL 共用同一条账务链路。 */
   onEventPersist?: (event: AgentEvent) => void;
+  /**
+   * Ink 输入输出流；生产环境省略（用真实终端），测试时注入伪 TTY 流。
+   * 这是可测性注入点，不改变生产行为。
+   */
+  streams?: {
+    stdout?: NodeJS.WritableStream;
+    stdin?: NodeJS.ReadableStream;
+    stderr?: NodeJS.WritableStream;
+  };
 }
 
 /**
@@ -191,7 +200,10 @@ export async function runTui(deps: TuiDeps): Promise<void> {
     },
   });
 
-  instanceRef.current = render(React.createElement(App, makeProps()), { exitOnCtrlC: false });
+  instanceRef.current = render(React.createElement(App, makeProps()), {
+    exitOnCtrlC: false,
+    ...deps.streams,
+  });
   await instanceRef.current.waitUntilExit();
   unmounted = true;
 }

@@ -62,6 +62,18 @@ describe("费用台账", () => {
     expect(s.unpricedRuns).toBe(1);
   });
 
+  it("FIX-018 防御：缺 inputTokens 的旧口径记录被标为 legacy", () => {
+    const ledger = new CostLedger(file);
+    ledger.append(record("s1", 0.5));
+    // 模拟 FIX-018 之前的记录：cost 无 inputTokens 字段
+    const legacy = record("s1", 0.3);
+    const { inputTokens: _drop, ...oldCost } = legacy.cost;
+    ledger.append({ ...legacy, cost: oldCost as typeof legacy.cost });
+    const s = ledger.summary("s1");
+    expect(s.runs).toBe(2);
+    expect(s.legacyRuns).toBe(1);
+  });
+
   it("recent 返回最新记录优先", () => {
     const ledger = new CostLedger(file);
     ledger.append(record("s1", 0.1));

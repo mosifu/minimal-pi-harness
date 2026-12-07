@@ -32,6 +32,13 @@ export interface CostSummary {
   totalCost: number;
   /** 未定价的 run 数。 */
   unpricedRuns: number;
+  /**
+   * 旧口径记录数（缺 cost.inputTokens 字段）。
+   *
+   * FIX-018 之前的记录按 `input - cacheRead` 计费，金额不可信。
+   * 汇总时单独计数，让 UI 明确警示，不静默给出误导性总额。
+   */
+  legacyRuns: number;
 }
 
 /**
@@ -78,6 +85,7 @@ export class CostLedger {
       cacheWriteTokens: sum((r) => r.cost.cacheWriteTokens),
       totalCost: sum((r) => r.cost.totalCost),
       unpricedRuns: records.filter((r) => r.cost.unpriced).length,
+      legacyRuns: records.filter((r) => typeof r.cost.inputTokens !== "number").length,
     };
   }
 

@@ -85,7 +85,7 @@ export function App(props: AppProps): React.ReactElement {
   const width = terminal?.columns ?? 80;
   const cost = props.getCost();
   const feeText = cost.runs === 0 ? "¥0.000000 (0 runs)"
-    : `¥${cost.totalCost.toFixed(6)} (${cost.runs} runs${cost.unpricedRuns ? `, ${cost.unpricedRuns} 未定价` : ""})`;
+    : `¥${cost.totalCost.toFixed(6)} (${cost.runs} runs${cost.unpricedRuns ? `, ${cost.unpricedRuns} 未定价` : ""}${cost.legacyRuns ? `, ⚠${cost.legacyRuns} 旧口径` : ""})`;
 
   return (
     <Box flexDirection="column" height={terminal?.rows ?? 24}>

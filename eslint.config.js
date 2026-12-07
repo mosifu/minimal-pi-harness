@@ -7,9 +7,12 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     // Demo 脚本是 Node ESM，需要 console/process 等全局；TS 源码不涉及。
-    files: ["demo/**/*.mjs"],
+    files: ["demo/**/*.mjs", "scripts/**/*.mjs"],
     languageOptions: {
-      globals: { console: "readonly", process: "readonly" },
+      globals: {
+        console: "readonly", process: "readonly",
+        setTimeout: "readonly", clearTimeout: "readonly",
+      },
     },
   },
   {

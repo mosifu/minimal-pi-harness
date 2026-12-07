@@ -1,0 +1,30 @@
+EV-R6-REAL-COST — 真实模型费用计算验证（2026-12-07 17:35）
+
+【要求】用户明确要求使用真实模型，禁止编造 mock 数据。
+【配置】dashscope / deepseek-v4.1-flash-1017（用户定价截图对应模型）
+        密钥从 DASHSCOPE_API_KEY 环境变量读取，未写入文件。
+        隔离目录 MINIPI_HOME=test-artifacts/qa-r6-real
+
+【命令】
+printf '只回复"收到"两个字。\n/exit\n' | MINIPI_HOME=test-artifacts/qa-r6-real node dist/cli/index.js
+
+【实际输出】
+> 收到
+[usage] in=1964 out=3 cache=0 tools=0 1480ms cost=¥0.003952 (busy)
+[completed] 7 product events
+
+【台账记录】
+sessionId=01a24fd9-5be1-72bf-a34c-4d4dbde632af
+runId=01a24fd9-5bfb-7a08-9796-3cbdfe3b1301
+model=dashscope/deepseek-v4.1-flash-1017
+tier=busy, price=input 2 / output 8 / cacheRead 0.04（元每百万 token）
+inputTokens=1964, outputTokens=3, cacheReadTokens=0, cacheWriteTokens=0
+inputCost=0.003928, outputCost=0.000024, totalCost=0.003952
+unpriced=false
+
+【独立核算】
+1964 × 2 / 1e6 = 0.003928
+3 × 8 / 1e6 = 0.000024
+合计 0.003952 —— 与程序输出一致。
+
+【结论】PASS。真实模型、真实 token、真实费用，无 mock 数据。

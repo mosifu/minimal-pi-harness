@@ -130,7 +130,7 @@ describe("/trace 命令", () => {
       startNewSession: () => "", resetContext: () => {}, attachSession: () => 0,
     resumeLatest: () => undefined,
     historyOf: () => [],
-    costSummary: () => ({ runs: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalCost: 0, unpricedRuns: 0 }),
+    costSummary: () => ({ runs: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalCost: 0, unpricedRuns: 0, legacyRuns: 0 }),
     recentCosts: () => [],
       availableModels: () => [], switchModel: async () => {}, compact: async () => false,
       readEvents: () => events,
@@ -148,7 +148,7 @@ describe("/trace 命令", () => {
       startNewSession: () => "", resetContext: () => {}, attachSession: () => 0,
     resumeLatest: () => undefined,
     historyOf: () => [],
-    costSummary: () => ({ runs: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalCost: 0, unpricedRuns: 0 }),
+    costSummary: () => ({ runs: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalCost: 0, unpricedRuns: 0, legacyRuns: 0 }),
     recentCosts: () => [],
       availableModels: () => [], switchModel: async () => {}, compact: async () => false,
     };

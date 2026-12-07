@@ -228,6 +228,9 @@ export async function executeSlashCommand(input: string, deps: SlashDeps): Promi
         `tokens            in=${s.inputTokens} out=${s.outputTokens}`,
         `cache             read=${s.cacheReadTokens} write=${s.cacheWriteTokens}`,
         `unpriced runs     ${s.unpricedRuns}`,
+        ...(s.legacyRuns > 0
+          ? [`⚠ legacy records  ${s.legacyRuns}（FIX-018 前旧口径，金额不可信；建议删除 costs.jsonl 重新累计）`]
+          : []),
         "",
         "最近记录:",
         ...deps.recentCosts(5).map((r) =>

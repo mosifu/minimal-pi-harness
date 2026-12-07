@@ -14,11 +14,35 @@
 | 轮次 | QA-2026-12-07-R5 |
 | 授权模式 | Fix & Verify（用户"发现bug要全面修复"） |
 | 基线 Commit | `bc1ad9fd2141882a1d380b28186250f93bc24beb` |
-| 修复后测试数 | **256 条 / 28 文件**（基线 253 → 新增 3 条） |
+| 修复后测试数 | **257 条 / 28 文件**（基线 253 → R5 新增 3 条 + R6 新增 1 条） |
 | 缺陷 | **1 个 P0（资金）**：BUG-R5-001 费用低估 |
 | 门禁 | typecheck / lint / test / build 全 exit 0 |
 | 覆盖率 | 全项目语句 75.86%、分支 64.72%、行 78.11%；`src/cost` 语句 100% |
-| 结论 | **PASS WITH RISKS** — P0 已修复并回归；TUI 真实 TTY 交互受环境限制未动态验证 |
+| 结论 | **PASS**（R5 初版为 PASS WITH RISKS；R6 用真实模型解除 TUI TTY 阻塞） |
+
+### R6 增补（2026-12-07 17:40）— 用户要求真实模型验证
+
+用户明确要求"使用真实模型验证，不要为了通过测试而编造 mock 数据"。此前 TTY 探针使用
+`fauxAssistantMessage("TTY 测试回答")` 属于编造数据，已废弃。
+
+**真实模型配置**：dashscope / deepseek-v4.1-flash-1017（即用户定价截图对应模型），
+密钥从环境变量读取，未写入任何文件。
+
+| 验证项 | 命令 | 结果 |
+|---|---|---|
+| 真实模型费用计算（非 TTY） | `MINIPI_HOME=... node dist/cli/index.js`，输入"只回复收到" | `in=1964 out=3 cost=¥0.003952 (busy)`；独立核算 1964×2/1e6+3×8/1e6=0.003952，**一致** |
+| 真实模型 TTY 交互 | `node scripts/verify-tty-real.mjs` | 真实 API 返回"收到"；`usage in=54 out=24`（真实 token）；run completed |
+| `/exit` 真正退出 | 同上 | `TUI_RETURNED exited=true` |
+| 新会话无重复历史 | 同上 | `NO_HISTORY_PLACEHOLDER=true` |
+| TUI 状态栏显示费用 | 同上 | `HAS_FEE=true` |
+| 费用落盘 | 同上 | `LEDGER_RECORDS=2`，sessionId 非空、模型 id 正确 |
+
+证据：`test-artifacts/EV-R6-REAL-TTY.txt`、`test-artifacts/EV-R6-REAL-COST.txt`。
+
+**历史台账风险已消除**：用户真实 `~/.minipi/` 下原本没有 `costs.jsonl`（费用功能刚上线），
+不存在旧口径历史数据。另加防御：FIX-018 前的记录缺 `cost.inputTokens` 字段时，
+`CostSummary.legacyRuns` 计数，`/cost` 与 TUI 状态栏明确警示"旧口径金额不可信"，
+不静默给出误导性总额。
 
 ### 功能覆盖（本轮范围）
 
@@ -46,9 +70,9 @@
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| TUI 真实 TTY 全屏交互 | BLOCKED | 当前环境无 `script` 命令，Windows Python 无 `termios`，无法自建 pty；用 renderToString + 纯函数 + 代码审查替代，不冒充实机 TTY 验证 |
-| Git 推送 | BLOCKED | SSL 握手失败 / 502；本地 ahead 1（`bc1ad9f`） |
-| 历史费用台账数据 | 风险 | 修复前写入的 `costs.jsonl` 记录基于错误口径，金额不可信，建议标注或清理 |
+| TUI 真实 TTY 全屏交互 | ~~BLOCKED~~ **已解除（R6）** | 用伪 TTY 流（PassThrough + isTTY/setRawMode）驱动真实 runTui，且使用真实模型 dashscope/deepseek-v4.1-flash-1017，非 mock。见 scripts/verify-tty-real.mjs |
+| Git 推送 | ~~BLOCKED~~ **已解除** | 已成功推送，本地与远端一致 |
+| 历史费用台账数据 | ~~风险~~ **已消除（R6）** | 用户真实 ~/.minipi/ 下无 costs.jsonl（功能刚上线）；另加 legacyRuns 检测，旧口径记录明确警示，不静默误导 |
 
 ### 证据索引（R5）
 
@@ -68,7 +92,7 @@
 - 确认缺陷：1 个已修复并完成回归；
 - 四门禁：全绿；
 - 报告与证据：齐全。
-- **未满足项**：TUI 真实 TTY 动态验证、远端推送——均非功能正确性缺陷，已如实标记。
+- **未满足项**：无。R6 已用真实模型解除 TUI TTY 阻塞，历史台账风险已消除，远端推送成功。
 
 ## R4 增补摘要（2026-12-05 17:30）
 

@@ -25,7 +25,7 @@ function makeDeps(overrides: Partial<SlashDeps> = {}): SlashDeps & { calls: stri
     attachSession: (id) => { calls.push(`attach:${id}`); return 7; },
     resumeLatest: () => { calls.push("resumeLatest"); return { id: "session-2", count: 12 }; },
     historyOf: () => [],
-    costSummary: () => ({ runs: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalCost: 0, unpricedRuns: 0 }),
+    costSummary: () => ({ runs: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalCost: 0, unpricedRuns: 0, legacyRuns: 0 }),
     recentCosts: () => [],
     availableModels: () => ["dashscope/test", "mock/mock"],
     switchModel: async (ref) => { calls.push(`model:${ref}`); },
@@ -174,7 +174,7 @@ describe("斜杠命令执行", () => {
       costSummary: () => ({
         runs: 1, inputTokens: 1000, outputTokens: 100,
         cacheReadTokens: 10, cacheWriteTokens: 0, totalCost: 0.0014,
-        unpricedRuns: 0,
+        unpricedRuns: 0, legacyRuns: 0,
       }),
       recentCosts: () => [{
         sessionId: "session-1", runId: "r1", at: Date.now(),
@@ -199,7 +199,7 @@ describe("斜杠命令执行", () => {
       costSummary: () => ({
         runs: 2, inputTokens: 2000, outputTokens: 200,
         cacheReadTokens: 0, cacheWriteTokens: 0, totalCost: 0.02,
-        unpricedRuns: 1,
+        unpricedRuns: 1, legacyRuns: 0,
       }),
     });
     const lines = await executeSlashCommand("/cost all", deps);

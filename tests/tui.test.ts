@@ -13,7 +13,7 @@ const cost: CostSummary = {
   cacheReadTokens: 90,
   cacheWriteTokens: 0,
   totalCost: 0.012345,
-  unpricedRuns: 0,
+  unpricedRuns: 0, legacyRuns: 0,
 };
 
 const lines: DisplayLine[] = [
