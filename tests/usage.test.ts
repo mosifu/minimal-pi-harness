@@ -6,7 +6,7 @@ const IMPLEMENTED_FLAGS = [
   "--help", "-h", "--version", "-v", "-p", "--print", "--mock",
   "--model", "--base-url", "--permission-mode", "--plan", "--hooks",
   "continue", "--continue", "--session", "--list-sessions", "--list-models", "--mcp",
-  "--eval", "--eval-version", "--eval-out", "--compare",
+  "--eval", "--eval-version", "--eval-out", "--compare", "--tui",
 ];
 
 describe("命令行帮助", () => {

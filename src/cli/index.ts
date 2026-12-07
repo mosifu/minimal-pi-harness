@@ -341,11 +341,8 @@ async function main(): Promise<number> {
     return outcome.status === "completed" ? 0 : 1;
   }
 
-  // 交互模式：同一个 runtime 反复 prompt，上下文跨轮延续。
-  await runRepl({
-    runtime,
-    render,
-    slash: {
+  // 斜杠命令依赖：TUI 与原 REPL 共用同一套业务逻辑。
+  const slashDeps: import("./slash.js").SlashDeps = {
       get sessionId() { return sessionId; },
       get model() { return currentModelLabel; },
       sessions: sessionManager.list(),
@@ -388,7 +385,28 @@ async function main(): Promise<number> {
       },
       compact: () => runtime.compactNow(),
       readEvents: () => sessionManager.readEvents(),
-    },
+  };
+
+  // TUI 模式：全屏渲染，事件驱动重绘。需真实 TTY，否则退回原 REPL。
+  if (argv.includes("--tui") && process.stdin.isTTY && process.stdout.isTTY) {
+    const { runTui } = await import("../tui/run-tui.js");
+    await runTui({
+      runtime,
+      slash: slashDeps,
+      model: currentModelLabel,
+      mode,
+      initialMessages,
+      onExit: () => { void mcp.shutdown(); },
+    });
+    await mcp.shutdown();
+    return 0;
+  }
+
+  // 交互模式：同一个 runtime 反复 prompt，上下文跨轮延续。
+  await runRepl({
+    runtime,
+    render,
+    slash: slashDeps,
   });
   await mcp.shutdown();
   return 0;
