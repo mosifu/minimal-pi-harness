@@ -23,6 +23,10 @@ export interface Usage {
   inputTokens: number;
   /** 生成侧 token 数。 */
   outputTokens: number;
+  /** 命中缓存的输入 token 数；provider 不支持时省略，不填 0（避免把"未知"伪装成"没有"）。 */
+  cacheReadTokens?: number;
+  /** 写入缓存的输入 token 数；仅部分 provider 报告。 */
+  cacheWriteTokens?: number;
 }
 
 export interface TextPart {

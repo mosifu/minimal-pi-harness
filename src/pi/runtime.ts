@@ -91,6 +91,9 @@ export class TinyCodeRuntime {
   /** 本次 run 的 token 累计；由 assistant 消息的 message_end 事件写入。 */
   private inputTokens = 0;
   private outputTokens = 0;
+  /** provider 报告的缓存 token；undefined 表示未报告，不是 0。 */
+  private cacheReadTokens: number | undefined;
+  private cacheWriteTokens: number | undefined;
   /** 本次 run 实际执行的工具调用数。 */
   private toolCalls = 0;
   /** 本次 run 起始时刻，用于墙钟耗时。 */
@@ -149,6 +152,8 @@ export class TinyCodeRuntime {
     this.modelError = undefined;
     this.inputTokens = 0;
     this.outputTokens = 0;
+    this.cacheReadTokens = undefined;
+    this.cacheWriteTokens = undefined;
     this.toolCalls = 0;
     this.startedAt = Date.now();
     this.currentRunId = uuidv7();
@@ -178,7 +183,12 @@ export class TinyCodeRuntime {
 
     this.emit({
       type: "usage_reported",
-      usage: { inputTokens: this.inputTokens, outputTokens: this.outputTokens },
+      usage: {
+        inputTokens: this.inputTokens,
+        outputTokens: this.outputTokens,
+        ...(this.cacheReadTokens !== undefined ? { cacheReadTokens: this.cacheReadTokens } : {}),
+        ...(this.cacheWriteTokens !== undefined ? { cacheWriteTokens: this.cacheWriteTokens } : {}),
+      },
       toolCalls: this.toolCalls,
       durationMs: Date.now() - this.startedAt,
       model: this.options.model.id,
@@ -361,6 +371,8 @@ export class TinyCodeRuntime {
       lastAssistantText: this.lastAssistantText,
       inputTokens: this.inputTokens,
       outputTokens: this.outputTokens,
+      cacheReadTokens: this.cacheReadTokens,
+      cacheWriteTokens: this.cacheWriteTokens,
       toolCalls: this.toolCalls,
       modelError: this.modelError,
       status: this.status,
@@ -370,6 +382,8 @@ export class TinyCodeRuntime {
     this.lastAssistantText = mapperState.lastAssistantText;
     this.inputTokens = mapperState.inputTokens;
     this.outputTokens = mapperState.outputTokens;
+    this.cacheReadTokens = mapperState.cacheReadTokens;
+    this.cacheWriteTokens = mapperState.cacheWriteTokens;
     this.toolCalls = mapperState.toolCalls;
     this.modelError = mapperState.modelError;
     if (mapperState.status === "failed" && this.status !== "failed") {

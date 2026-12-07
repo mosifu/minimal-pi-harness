@@ -12,6 +12,10 @@ export interface MapperState {
   /** 本次 run 的 token 累计。 */
   inputTokens: number;
   outputTokens: number;
+  /** 命中缓存的输入 token；provider 未报告时保持 undefined，不伪装成 0。 */
+  cacheReadTokens?: number;
+  /** 写入缓存的输入 token；provider 未报告时保持 undefined。 */
+  cacheWriteTokens?: number;
   /** 本次 run 的工具调用数。 */
   toolCalls: number;
   /** 模型返回的错误终态原因。 */
@@ -61,10 +65,20 @@ export function mapPiEvent(event: PiEvent, state: MapperState): AgentEventBody[]
 
     case "message_end": {
       if ((event.message as { role?: string }).role !== "assistant") return [];
-      const usage = (event.message as { usage?: { input?: number; output?: number } }).usage;
+      const usage = (event.message as {
+        usage?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number };
+      }).usage;
       if (usage) {
         state.inputTokens += usage.input ?? 0;
         state.outputTokens += usage.output ?? 0;
+        // SDK 的 input 是输入总量；cacheRead/cacheWrite 是其中的子集。
+        // 未报告的 provider 保持 undefined，费用模块据此判断是否启用分档计价。
+        if (typeof usage.cacheRead === "number") {
+          state.cacheReadTokens = (state.cacheReadTokens ?? 0) + usage.cacheRead;
+        }
+        if (typeof usage.cacheWrite === "number") {
+          state.cacheWriteTokens = (state.cacheWriteTokens ?? 0) + usage.cacheWrite;
+        }
       }
       const failure = modelFailure(event.message);
       if (failure) {
