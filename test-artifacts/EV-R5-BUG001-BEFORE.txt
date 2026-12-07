@@ -1,0 +1,33 @@
+BUG-R5-001 费用计算严重低估（P0 / 资金风险）
+发现时间：2026-12-07 15:20
+测试对象：src/cost/pricing.ts calculateCost()
+
+【根因假设】
+当前实现认为 SDK 的 input 包含 cacheRead，故 billableInput = input - cacheRead。
+实际 SDK 语义是 input 与 cacheRead 并列，totalTokens = input + output + cacheRead + cacheWrite。
+
+【证据 1：383 个真实 usage 样本】
+命令：遍历 ~/.minipi/sessions/*.jsonl 中所有含 usage 的 message_end
+结果：样本总数 383，满足 input+output+cacheRead+cacheWrite == totalTokens 的 383 条，不等 0 条。
+样例：
+  input=545, output=65, cacheRead=1536, totalTokens=2146 (dashscope)
+  input=515, output=67, cacheRead=2048, totalTokens=2630 (dashscope)
+  input=1656, output=178, cacheRead=0, totalTokens=1834 (dashscope)
+
+【证据 2：缺陷复现】
+命令（忙时 at=2026-12-07 15:00 UTC = 东八区 23:00 闲时口径下，此处用忙时单价演算）：
+  node -e 'const {calculateCost}=require("./dist/cost/pricing.js"); ... inputTokens:545, outputTokens:65, cacheReadTokens:1536 ...'
+当前实现输出：
+  billableInput=0, inputCost=0, cacheReadCost=0.000031, totalCost=0.000291
+正确应为（闲时单价 1/4/0.02，注意 at 为东八区 23:00 属闲时；此处按忙时 2/8/0.04 演算低估幅度）：
+  billableInput=545, inputCost=0.00109, cacheReadCost=0.00006144, outputCost=0.00052, totalCost=0.00167144
+低估：0.00138 元（约 82%）
+
+【影响】
+凡 provider 报告 cacheRead>0 的 run，普通输入费用被错误扣除甚至归零。
+/cacheRead 大于 input 时 billableInput 被 Math.max 夹成 0 —— 真实场景恰恰普遍如此
+（缓存 token 常多于当前请求的新输入 token）。
+费用台账 costs.jsonl 中所有历史记录均受影响，需标注数据不可信。
+
+【修复建议】
+billableInput = input（不减 cacheRead）；cacheWrite 是否并入需按 SDK 语义再确认。

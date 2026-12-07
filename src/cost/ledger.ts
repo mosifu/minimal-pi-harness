@@ -71,7 +71,8 @@ export class CostLedger {
       Math.round(records.reduce((acc, r) => acc + get(r), 0) * 1e6) / 1e6;
     return {
       runs: records.length,
-      inputTokens: sum((r) => r.cost.billableInputTokens + r.cost.cacheReadTokens),
+      // 直接累加 provider 报告的 input；cacheRead/cacheWrite 是并列项，不能并入。
+      inputTokens: sum((r) => r.cost.inputTokens),
       outputTokens: sum((r) => r.cost.outputTokens),
       cacheReadTokens: sum((r) => r.cost.cacheReadTokens),
       cacheWriteTokens: sum((r) => r.cost.cacheWriteTokens),

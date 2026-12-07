@@ -1,0 +1,38 @@
+BUG-R5-001 修复后回归证据（2026-12-07）
+
+【修复内容】
+1. src/cost/pricing.ts
+   - CostBreakdown 新增 inputTokens（provider 原始输入）与 cacheWriteCost。
+   - calculateCost 口径改为 billableInput = input，不再减 cacheRead。
+   - cacheWrite 作为独立项按普通输入价计，不并入 billableInputTokens。
+   - 修正文档注释：SDK totalTokens = input + output + cacheRead + cacheWrite，四项并列。
+2. src/cost/ledger.ts
+   - summary().inputTokens 直接累加 r.cost.inputTokens，不再用 billableInput+cacheRead
+     （否则修复后会重复计算 cacheRead）。
+3. tests/cost.test.ts
+   - 新增两条 P0 回归：cacheRead 与 input 并列；cacheRead>input 时输入费用不为 0。
+   - 改"缓存写入"用例断言：不并入输入 token 统计，费用单列。
+4. tests/ledger.test.ts / tests/recorder.test.ts / tests/slash.test.ts
+   - 补齐 CostBreakdown 新字段，summary 期望值 2020→2000。
+
+【修复后验证】
+命令：node -e 'const {calculateCost}=require("./dist/cost/pricing.js"); ... inputTokens:545, outputTokens:65, cacheReadTokens:1536 ...'
+输入：东八区 23:00（闲时），545 input / 65 output / 1536 cacheRead
+输出：
+  inputTokens=545
+  billableInput=545
+  inputCost=0.000545
+  cacheReadCost=0.000031
+  outputCost=0.00026
+  totalCost=0.000836
+  tier=idle
+期望：545/1e6*1 + 1536/1e6*0.02 + 65/1e6*4 = 0.000836
+结论：一致（差异 < 1e-6）
+
+修复前同输入 totalCost=0.000291（忙时单价演算），修复后按闲时单价为 0.000836；
+口径错误已消除。
+
+【全量回归】
+Test Files 28 passed (28)
+Tests 254 passed (254)
+typecheck / lint / build 均 exit 0（EV-R5-GATE-AFTER.txt）

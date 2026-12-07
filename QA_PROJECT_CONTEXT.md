@@ -103,3 +103,35 @@
 | 最终结论 | PASS WITH RISKS |
 | 未解决项 | QA-008 FLAKY（外部 provider）；代码覆盖率未测；R5 越界读（已知边界） |
 | 下一步 | 按建议顺序：①已修重定向 ②补覆盖率 ③评估自动压缩摘要 |
+
+
+---
+
+## R5 上下文更新（2026-12-07）
+
+### 测试对象版本
+| 项 | 值 |
+|---|---|
+| Git Commit | `bc1ad9fd2141882a1d380b28186250f93bc24beb` |
+| 分支状态 | master，ahead origin/master 1（推送受阻） |
+| 测试数 | 253 条 / 28 文件 |
+| 新增运行时依赖 | ink@8.0.0、react@19.3.1（ADR-009） |
+| package.json name | minimal-pi-harness（已修复，旧记录过时） |
+
+### R5 新增功能范围
+1. **全屏 TUI**（src/tui/）：--tui 开关、滚动对话区、审批条、费用状态栏；非 TTY 回退 REPL。
+2. **费用管理**（src/cost/）：闲忙定价、缓存 token、JSONL 台账、/cost 命令。
+3. **会话恢复**：候选选择、历史展示、sessionId 写入正确性（FIX-013~016）。
+
+### 环境能力
+| 能力 | 状态 |
+|---|---|
+| 终端命令 / 构建 / 单测 | 可直接执行 |
+| Mock 端到端（非 TTY） | 可直接执行，用 MINIPI_HOME 隔离 |
+| 真实模型调用 | 可用但产生费用；本轮不执行写操作 |
+| TTY 全屏交互 | 当前环境不支持（Windows Python 无 termios，无 script 命令）；TUI 逻辑用 renderToString + 纯函数覆盖 |
+| 真实 PR 推送 | BLOCKED：SSL 握手失败 / 502 |
+
+### R5 已发现缺陷
+- BUG-R5-001（P0，资金）：calculateCost 误认为 input 含 cacheRead，
+  383/383 真实样本证明二者并列，导致费用最多低估约 82%。证据见 EV-R5-BUG001-BEFORE.txt。

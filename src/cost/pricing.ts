@@ -70,7 +70,14 @@ export function findPricing(modelId: string): ModelPricing | undefined {
 
 /** 单次费用明细，单位元。 */
 export interface CostBreakdown {
-  /** 计入普通输入计费的 token 数（总量减去缓存命中）。 */
+  /**
+   * Provider 报告的输入 token 数（不含缓存命中）。
+   *
+   * SDK 语义：totalTokens = input + output + cacheRead + cacheWrite，
+   * 四项并列，input 不含 cacheRead。383 条真实 usage 样本验证。
+   */
+  inputTokens: number;
+  /** 计入普通输入计费的 token 数（等于 inputTokens；缓存写入单独计价）。 */
   billableInputTokens: number;
   /** 输出 token 数。 */
   outputTokens: number;
@@ -88,6 +95,8 @@ export interface CostBreakdown {
   outputCost: number;
   /** 缓存命中费用。 */
   cacheReadCost: number;
+  /** 缓存写入费用（按普通输入价）。 */
+  cacheWriteCost: number;
   /** 合计费用。 */
   totalCost: number;
   /** 未录入定价时为 true，此时 totalCost 为 0 且不应被视为真实费用。 */
@@ -96,7 +105,7 @@ export interface CostBreakdown {
 
 /** 计算费用所需的 token 输入。 */
 export interface TokenUsageForCost {
-  /** provider 报告的输入总量（含缓存部分）。 */
+  /** provider 报告的输入 token 数（不含缓存命中，与 SDK 的 usage.input 同义）。 */
   inputTokens: number;
   /** 输出 token 数。 */
   outputTokens: number;
@@ -114,10 +123,13 @@ function money(value: number): number {
 /**
  * 计算单次 run 的费用。
  *
- * 口径：
- * - SDK 的 `input` 是输入总量，其中 cacheRead 是子集，故普通输入 = input - cacheRead；
- * - cacheWrite 按普通输入价计费（价格页未单列缓存写入价，取保守值，不低估）；
- * - provider 未报告缓存字段时，全部输入按普通价计；
+ * 口径（BUG-R5-001 修复，383 条真实 usage 样本验证）：
+ * - SDK 的 totalTokens = input + output + cacheRead + cacheWrite，四项并列；
+ *   `input` **不含** cacheRead，故普通输入计费 token = input，绝不减去 cacheRead；
+ * - cacheRead 按缓存命中单价单独计价；
+ * - cacheWrite 按普通输入价单独计价（价格页未单列缓存写入价，取保守值不低估），
+ *   但不并入 billableInputTokens，避免输入 token 统计失真；
+ * - provider 未报告缓存字段时按 0 处理，不猜测；
  * - 未录入定价的模型返回 totalCost=0 且 unpriced=true，调用方必须如实展示"未定价"。
  *
  * @param modelId 模型标识。
@@ -132,13 +144,15 @@ export function calculateCost(
 ): CostBreakdown {
   const pricing = findPricing(modelId);
   const tier = isIdleTime(at) ? "idle" : "busy";
+  const input = Math.max(0, usage.inputTokens);
   const cacheRead = Math.max(0, usage.cacheReadTokens ?? 0);
   const cacheWrite = Math.max(0, usage.cacheWriteTokens ?? 0);
-  const billableInput = Math.max(0, usage.inputTokens - cacheRead) + cacheWrite;
+  const billableInput = input;
   const output = Math.max(0, usage.outputTokens);
 
   if (!pricing) {
     return {
+      inputTokens: input,
       billableInputTokens: billableInput,
       outputTokens: output,
       cacheReadTokens: cacheRead,
@@ -148,6 +162,7 @@ export function calculateCost(
       inputCost: 0,
       outputCost: 0,
       cacheReadCost: 0,
+      cacheWriteCost: 0,
       totalCost: 0,
       unpriced: true,
     };
@@ -157,7 +172,10 @@ export function calculateCost(
   const inputCost = money((billableInput / 1e6) * price.input);
   const outputCost = money((output / 1e6) * price.output);
   const cacheReadCost = money((cacheRead / 1e6) * price.cacheRead);
+  // 价格页未单列缓存写入价；按普通输入价计，取保守值避免低估。
+  const cacheWriteCost = money((cacheWrite / 1e6) * price.input);
   return {
+    inputTokens: input,
     billableInputTokens: billableInput,
     outputTokens: output,
     cacheReadTokens: cacheRead,
@@ -167,7 +185,8 @@ export function calculateCost(
     inputCost,
     outputCost,
     cacheReadCost,
-    totalCost: money(inputCost + outputCost + cacheReadCost),
+    cacheWriteCost,
+    totalCost: money(inputCost + outputCost + cacheReadCost + cacheWriteCost),
     unpriced: false,
   };
 }

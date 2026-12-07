@@ -59,26 +59,43 @@ describe("费用计算", () => {
     expect(c.totalCost).toBe(2.8);
   });
 
-  it("缓存命中从总量扣除，按缓存单价另计", () => {
+  it("BUG-R5-001 回归：cacheRead 与 input 并列，不得从 input 扣除", () => {
     const c = calculateCost(model, {
       inputTokens: 1_000_000,
       outputTokens: 0,
       cacheReadTokens: 400_000,
     }, beijing(23));
-    expect(c.billableInputTokens).toBe(600_000);
-    expect(c.inputCost).toBe(0.6);
+    // SDK: totalTokens = input + output + cacheRead + cacheWrite（383 样本验证）
+    expect(c.inputTokens).toBe(1_000_000);
+    expect(c.billableInputTokens).toBe(1_000_000);
+    expect(c.inputCost).toBe(1);
     expect(c.cacheReadCost).toBeCloseTo(0.008, 6);
-    expect(c.totalCost).toBeCloseTo(0.608, 6);
+    expect(c.totalCost).toBeCloseTo(1.008, 6);
   });
 
-  it("缓存写入按普通输入价计，避免低估", () => {
+  it("BUG-R5-001 回归：cacheRead 大于 input 时输入费用不为 0", () => {
+    // 真实场景：缓存 token 常多于当前请求的新输入 token。
+    const c = calculateCost(model, {
+      inputTokens: 545,
+      outputTokens: 65,
+      cacheReadTokens: 1536,
+    }, beijing(23));
+    expect(c.billableInputTokens).toBe(545);
+    expect(c.inputCost).toBeCloseTo(0.000545, 6);
+    expect(c.cacheReadCost).toBeCloseTo(0.00003072, 6);
+    expect(c.outputCost).toBeCloseTo(0.00026, 6);
+  });
+
+  it("缓存写入单独计价，不并入输入 token 统计", () => {
     const c = calculateCost(model, {
       inputTokens: 1_000,
       outputTokens: 0,
       cacheWriteTokens: 1_000,
     }, beijing(23));
-    expect(c.billableInputTokens).toBe(2_000);
-    expect(c.inputCost).toBe(0.002);
+    expect(c.billableInputTokens).toBe(1_000); // 不并入 cacheWrite
+    expect(c.inputCost).toBe(0.001);
+    expect(c.cacheWriteCost).toBe(0.001);
+    expect(c.totalCost).toBe(0.002);
   });
 
   it("provider 未报告缓存时全部按普通输入计", () => {

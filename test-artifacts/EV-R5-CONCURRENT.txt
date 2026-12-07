@@ -1,0 +1,13 @@
+=== 闲忙边界（含跨日） ===
+12-06 21:59 busy expected=false got=false PASS
+12-06 22:00 idle expected=true got=true PASS
+12-07 07:59 idle expected=true got=true PASS
+12-07 08:00 busy expected=false got=false PASS
+12-07 00:00 idle expected=true got=true PASS
+12-07 12:00 busy expected=false got=false PASS
+summary PASS
+
+=== 台账连续写 20 条 + 汇总 ===
+records=20 summary.runs=20 summary.inputTokens=2000 summary.totalCost=0.0028
+PASS
+

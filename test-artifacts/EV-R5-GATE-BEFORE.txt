@@ -1,0 +1,39 @@
+=== R5 BASELINE 2026-12-07T07:33:22Z ===
+commit: bc1ad9fd2141882a1d380b28186250f93bc24beb
+os: MINGW64_NT-10.0-19045 LAPTOP-FU9MC2NF 3.6.9-b4195d69.x86_64 2026-06-06 17:49 UTC x86_64 Msys
+node: v22.23.4
+
+--- typecheck ---
+
+> minimal-pi-harness@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+exit=0
+
+--- lint ---
+
+> minimal-pi-harness@0.1.0 lint
+> eslint .
+
+exit=0
+
+--- test ---
+   [32m✓[39m MCP stdio 集成 [2m(6)[22m
+     [33m[2m✓[22m[39m 连接、枚举工具并上报状态[33m 1251[2mms[22m[39m
+     [33m[2m✓[22m[39m shutdown 后所有客户端进入 closed 态[33m 2745[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m28 passed[39m[22m[90m (28)[39m
+[2m      Tests [22m [1m[32m253 passed[39m[22m[90m (253)[39m
+[2m   Start at [22m 15:33:37
+[2m   Duration [22m 8.27s[2m (import 50%, tests 39%, transform 8%, worker 2%)[22m
+
+[2m    Isolate [22m [33m28 workers spawned[39m[2m · ~488ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~753ms faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+
+--- build ---
+
+> minimal-pi-harness@0.1.0 build
+> tsc -p tsconfig.build.json
+
+exit=0

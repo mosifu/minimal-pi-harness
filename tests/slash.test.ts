@@ -180,11 +180,11 @@ describe("斜杠命令执行", () => {
         sessionId: "session-1", runId: "r1", at: Date.now(),
         model: "deepseek-v4.1-flash-1017",
         cost: {
-          billableInputTokens: 1000, outputTokens: 100,
+          inputTokens: 1000, billableInputTokens: 1000, outputTokens: 100,
           cacheReadTokens: 10, cacheWriteTokens: 0,
           tier: "idle" as const, price: { input: 1, output: 4, cacheRead: 0.02 },
           inputCost: 0.001, outputCost: 0.0004, cacheReadCost: 0.0000002,
-          totalCost: 0.0014, unpriced: false,
+          cacheWriteCost: 0, totalCost: 0.0014, unpriced: false,
         },
       }],
     });

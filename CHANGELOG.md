@@ -5,6 +5,39 @@
 
 ---
 
+## v0.10.2 — 2026-12-07 · 修复费用低估（QA-R5）
+
+**主题**：资深测试专项发现 P0 资金缺陷——费用最多低估约 82%。
+
+### 缺陷
+
+- **BUG-R5-001 / FIX-018**：`calculateCost()` 误认为 SDK 的 `input` 包含 `cacheRead`，
+  按 `input − cacheRead` 计费。用 383 条真实 usage 样本反推验证：
+  `totalTokens = input + output + cacheRead + cacheWrite`，四项并列，假设错误。
+  真实场景 `cacheRead > input` 时普通输入费用被抹成 0。
+
+### 修复
+
+- `billableInput = input`，不减 cacheRead；cacheRead 按缓存单价单独计。
+- cacheWrite 按普通输入价单独计，但不并入输入 token 统计。
+- `CostBreakdown` 新增 `inputTokens` / `cacheWriteCost`；
+  `ledger.summary().inputTokens` 改为直接累加原始 input，避免重复计算。
+
+### 测试有效性
+
+- 基线 253 条测试全过却漏检——原用例"缓存命中从总量扣除"与错误实现互相印证，
+  属于"测试验证了错误预期"。
+- 新增 2 条 P0 费用回归 + 2 条 event-mapper 缓存映射测试（此前该链路零覆盖）。
+- 全量 **253 → 256 条**，四门禁全绿；`src/cost` 语句覆盖 100%。
+
+### 说明
+
+- QA-R5 报告见 `TEST_SELF_CHECK.md`；计划与证据见 `test-artifacts/TEST_PLAN_R5.md`、
+  `EV-R5-BUG001-BEFORE/AFTER.txt`。
+- 修复前写入的历史 `costs.jsonl` 金额基于错误口径，不可信。
+
+---
+
 ## v0.10.1 — 2026-12-07 · TUI 实测缺陷修复
 
 **主题**：用户实测 `minipi --tui --mock` 暴露的三处缺陷，一次性从架构层修复。

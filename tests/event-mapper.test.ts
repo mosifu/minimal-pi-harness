@@ -86,6 +86,33 @@ describe("Pi 事件映射", () => {
     expect(state.outputTokens).toBe(30);
   });
 
+  it("BUG-R5-001 回归：cacheRead/cacheWrite 从 SDK usage 映射到状态", () => {
+    const state = createMapperState();
+    mapPiEvent(event("message_end", {
+      message: assistant("a", {
+        usage: { input: 545, output: 65, cacheRead: 1536, cacheWrite: 0 },
+      }),
+    }), state);
+    mapPiEvent(event("message_end", {
+      message: assistant("b", {
+        usage: { input: 100, output: 20, cacheRead: 50, cacheWrite: 30 },
+      }),
+    }), state);
+    expect(state.inputTokens).toBe(645);
+    expect(state.outputTokens).toBe(85);
+    expect(state.cacheReadTokens).toBe(1586);
+    expect(state.cacheWriteTokens).toBe(30);
+  });
+
+  it("provider 未报告缓存字段时保持 undefined，不伪装成 0", () => {
+    const state = createMapperState();
+    mapPiEvent(event("message_end", {
+      message: assistant("a", { usage: { input: 10, output: 5 } }),
+    }), state);
+    expect(state.cacheReadTokens).toBeUndefined();
+    expect(state.cacheWriteTokens).toBeUndefined();
+  });
+
   it("错误终态记录原因但不伪造回答（FIX-004 回归）", () => {
     const state = createMapperState();
     const bodies = mapPiEvent(event("message_end", {

@@ -1,0 +1,2 @@
+{"sessionId":"01a24f6d-2d00-7fd0-abc3-08f67a0b5ed3","runId":"01a24f6d-2d15-7a1d-9d0d-fa4068c5987e","at":1796628884806,"model":"mock","cost":{"billableInputTokens":3077,"outputTokens":14,"cacheReadTokens":0,"cacheWriteTokens":0,"tier":"busy","price":{"input":0,"output":0,"cacheRead":0},"inputCost":0,"outputCost":0,"cacheReadCost":0,"totalCost":0,"unpriced":true}}
+{"broken":

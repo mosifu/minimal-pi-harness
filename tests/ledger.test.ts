@@ -10,6 +10,7 @@ const record = (sessionId: string, cost: number, unpriced = false): CostRecord =
   at: Date.now(),
   model: "deepseek-v4.1-flash-1017",
   cost: {
+    inputTokens: 1000,
     billableInputTokens: 1000,
     outputTokens: 100,
     cacheReadTokens: 10,
@@ -19,6 +20,7 @@ const record = (sessionId: string, cost: number, unpriced = false): CostRecord =
     inputCost: 0.001,
     outputCost: 0.0004,
     cacheReadCost: 0.0000002,
+    cacheWriteCost: 0,
     totalCost: cost,
     unpriced,
   },
@@ -54,7 +56,8 @@ describe("费用台账", () => {
     ledger.append(record("s1", 0, true));
     const s = ledger.summary("s1");
     expect(s.runs).toBe(2);
-    expect(s.inputTokens).toBe(2020);
+    // BUG-R5-001：summary 累加原始 input，cacheRead 是并列项不并入。
+    expect(s.inputTokens).toBe(2000);
     expect(s.outputTokens).toBe(200);
     expect(s.unpricedRuns).toBe(1);
   });

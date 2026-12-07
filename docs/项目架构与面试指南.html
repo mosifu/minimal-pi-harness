@@ -159,9 +159,9 @@
 
   <div class="grid g4">
     <div class="card stat"><b>47</b><span>源文件 / 5818 行</span></div>
-    <div class="card stat"><b>253</b><span>测试 / 28 文件</span></div>
+    <div class="card stat"><b>256</b><span>测试 / 28 文件</span></div>
     <div class="card stat"><b>12</b><span>产品级事件类型</span></div>
-    <div class="card stat"><b>17</b><span>已归档修复记录</span></div>
+    <div class="card stat"><b>18</b><span>已归档修复记录</span></div>
   </div>
 
   <h3>与 Claude Code / Codex 的异同</h3>
@@ -538,7 +538,7 @@
     <div class="arrow">→</div>
     <div class="step"><b>/cost 与 TUI 状态栏</b><span>实时展示</span></div>
   </div>
-  <div class="note ok"><b>口径要点</b>① cacheRead 是 input 的子集，普通输入 = input − cacheRead；② 缓存写入按普通输入价（价格页未单列，取保守值）；③ provider 未报告缓存时不猜测，全按普通价；④ 未定价模型显示"未定价"而非 0 元——把"未知"和"免费"区分开。</div>
+  <div class="note ok"><b>口径要点</b>① SDK 的 totalTokens = input + output + cacheRead + cacheWrite，四项并列，input 不含 cacheRead，普通输入按 input 全额计；② 缓存命中按缓存单价单独计、缓存写入按普通输入价单独计；③ provider 未报告缓存时不猜测，全按普通价；④ 未定价模型显示"未定价"而非 0 元——把"未知"和"免费"区分开。</div>
 </section>
 
 <!-- 08 -->
@@ -597,7 +597,7 @@ minipi --compare old.json new.json</code></pre>
   <h2><span class="num">10</span>质量与故障</h2>
   <h3>门禁与覆盖率</h3>
   <div class="grid g4">
-    <div class="card stat"><b>253</b><span>测试全过</span></div>
+    <div class="card stat"><b>256</b><span>测试全过</span></div>
     <div class="card stat"><b>78.43%</b><span>语句覆盖</span></div>
     <div class="card stat"><b>65.92%</b><span>分支覆盖</span></div>
     <div class="card stat"><b>80.84%</b><span>行覆盖</span></div>
@@ -613,7 +613,7 @@ minipi --compare old.json new.json</code></pre>
   </table>
   <p class="muted">结论：超时发生在 provider 请求阶段，不是代码缺陷。依据是错误来自 Pi 的 <code>AssistantMessage.errorMessage</code>、同一构建产物第 3 次成功、mock 链路从不超时。</p>
 
-  <h3>17 条修复记录的分类</h3>
+  <h3>18 条修复记录的分类</h3>
   <div class="grid g4">
     <div class="card"><h4>功能性 <span class="pill p-blue">3</span></h4><p>流式丢失、mock 误报、错误终态误报</p></div>
     <div class="card"><h4>权限安全 <span class="pill p-red">4</span></h4><p>Plan Mode 误判、重定向绕过、白名单越界读</p></div>
@@ -695,7 +695,7 @@ minipi --compare old.json new.json</code></pre>
   </div></details>
 
   <details><summary>Agent 评估与传统单测的区别？</summary><div class="ans">
-    <p>单测验证确定性逻辑，断言输入输出；Agent 输出不确定，需要指标（成功率、工具失败率、token、耗时）与数据集回归（passRate）来衡量。本项目两者都有：253 条单测 + 数据集评估 + <code>--compare</code> 版本对比。</p>
+    <p>单测验证确定性逻辑，断言输入输出；Agent 输出不确定，需要指标（成功率、工具失败率、token、耗时）与数据集回归（passRate）来衡量。本项目两者都有：256 条单测 + 数据集评估 + <code>--compare</code> 版本对比。</p>
   </div></details>
 
   <details><summary>项目最大的技术短板是什么？</summary><div class="ans">
@@ -707,7 +707,7 @@ minipi --compare old.json new.json</code></pre>
     <p>价格来自用户提供的 DeepSeek-V4.1-Flash-1017 定价页：闲时（东八区 22:00–08:00）
     输入 1 / 输出 4 / 缓存 0.02 元每百万 token；忙时 2 / 8 / 0.04。</p>
     <p>三个关键口径：① 用事件时戳换算 UTC+8 判闲忙，不依赖本机时区；
-    ② SDK 的 input 是总量、cacheRead 是子集，故普通输入 = input − cacheRead；
+    ② SDK 的 totalTokens = input + output + cacheRead + cacheWrite 四项并列，input 不含 cacheRead，普通输入按 input 全额计（383 条真实样本验证）；
     ③ provider 未报告缓存字段时不猜测，全部按普通输入价计。</p>
     <p>此前 event-mapper 只读 input/output，缓存字段被丢弃——本轮一并补全才有数据可算。
     未录入定价的模型显示"未定价"而非 0 元，避免把未知伪装成免费。</p>

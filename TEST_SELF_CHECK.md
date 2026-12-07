@@ -3,6 +3,72 @@
 > 本报告只记录实际获得的测试事实。未知信息写"未确认"，未执行写"NOT RUN"，受阻写"BLOCKED"，不推测为通过。
 > 轮次 QA-2026-12-05-R1（初始 Audit Mode）→ **R2 Fix & Verify Mode**（用户授权后修复 BUG-001）。
 > R2 只改了包元数据与测试，未改 `src/` 业务代码。
+> **R5（2026-12-07）：全屏 TUI 与费用管理专项，Fix & Verify Mode，发现并修复 P0 资金缺陷 BUG-R5-001。**
+
+## R5 增补摘要（2026-12-07）— TUI 与费用管理专项
+
+### 摘要
+
+| 项目 | 内容 |
+|---|---|
+| 轮次 | QA-2026-12-07-R5 |
+| 授权模式 | Fix & Verify（用户"发现bug要全面修复"） |
+| 基线 Commit | `bc1ad9fd2141882a1d380b28186250f93bc24beb` |
+| 修复后测试数 | **256 条 / 28 文件**（基线 253 → 新增 3 条） |
+| 缺陷 | **1 个 P0（资金）**：BUG-R5-001 费用低估 |
+| 门禁 | typecheck / lint / test / build 全 exit 0 |
+| 覆盖率 | 全项目语句 75.86%、分支 64.72%、行 78.11%；`src/cost` 语句 100% |
+| 结论 | **PASS WITH RISKS** — P0 已修复并回归；TUI 真实 TTY 交互受环境限制未动态验证 |
+
+### 功能覆盖（本轮范围）
+
+| 功能 ID | 功能点 | 用例数 | 状态 |
+|---|---|---:|---|
+| F-CST-01 | 闲忙时段判定 | 6 | PASS（含跨日边界） |
+| F-CST-02 | 输入/输出/缓存分别计价 | 8 | **修复后 PASS**（发现 BUG-R5-001） |
+| F-CST-03 | 未定价模型不冒充 0 元 | 1 | PASS |
+| F-CST-04 | 台账 append/坏行/汇总 | 6 | PASS（含 20 条连续写） |
+| F-CST-05 | REPL/TUI 共用账务链路 | 3 | PASS（静态 + recorder 单测） |
+| F-CST-06 | /cost 命令 | 3 | PASS（含无记录/全部/边界） |
+| F-TUI-01~03 | TUI 受控组件、退出、delta 合并 | 11 | PASS（组件级） |
+| F-TUI-04 | 非 TTY 回退 REPL | 1 | PASS（E2E 实测） |
+| F-EVT-01 | 缓存字段映射 | 2 | **新增测试，PASS**（此前零覆盖） |
+
+### 缺陷清单
+
+| BUG ID | 严重度 | 标题 | 根因 | 状态 |
+|---|---|---|---|---|
+| BUG-R5-001 | **P0** | 费用最多低估约 82% | 误认为 SDK `input` 包含 `cacheRead`；383/383 真实样本证明二者并列 | **已修复并回归** |
+
+**测试有效性发现**：基线 253 条测试全过却漏掉该 P0——`tests/cost.test.ts` 原用例基于错误口径编写（"缓存命中从总量扣除"），属于"测试验证了错误预期"。已新增 2 条独立回归断言 + 2 条映射链路断言，覆盖真实 SDK 语义。
+
+### 阻塞与风险
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| TUI 真实 TTY 全屏交互 | BLOCKED | 当前环境无 `script` 命令，Windows Python 无 `termios`，无法自建 pty；用 renderToString + 纯函数 + 代码审查替代，不冒充实机 TTY 验证 |
+| Git 推送 | BLOCKED | SSL 握手失败 / 502；本地 ahead 1（`bc1ad9f`） |
+| 历史费用台账数据 | 风险 | 修复前写入的 `costs.jsonl` 记录基于错误口径，金额不可信，建议标注或清理 |
+
+### 证据索引（R5）
+
+| 证据 | 路径 | 内容 |
+|---|---|---|
+| EV-R5-BUG001-BEFORE | `test-artifacts/EV-R5-BUG001-BEFORE.txt` | 383 样本验证 + 缺陷复现 |
+| EV-R5-BUG001-AFTER | `test-artifacts/EV-R5-BUG001-AFTER.txt` | 修复后正确金额 + 全量回归 |
+| EV-R5-GATE-BEFORE | `test-artifacts/EV-R5-GATE-BEFORE.txt` | 基线四门禁（253 全过但漏检） |
+| EV-R5-GATE-AFTER | `test-artifacts/EV-R5-GATE-AFTER.txt` | 修复后四门禁（256 全过） |
+| EV-R5-CONCURRENT | `test-artifacts/EV-R5-CONCURRENT.txt` | 闲忙边界 + 台账连续写 |
+| EV-R5-COVERAGE | `test-artifacts/EV-R5-COVERAGE.txt` | 覆盖率报告 |
+| TEST_PLAN_R5 | `test-artifacts/TEST_PLAN_R5.md` | 功能清单、RTM、风险、用例 |
+
+### 退出条件评估
+
+- P0/P1 用例：全部 PASS（TUI TTY 项 BLOCKED 且有替代证据）；
+- 确认缺陷：1 个已修复并完成回归；
+- 四门禁：全绿；
+- 报告与证据：齐全。
+- **未满足项**：TUI 真实 TTY 动态验证、远端推送——均非功能正确性缺陷，已如实标记。
 
 ## R4 增补摘要（2026-12-05 17:30）
 
