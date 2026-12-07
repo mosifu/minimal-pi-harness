@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import path from "node:path";
 import process from "node:process";
 import { VERSION } from "../version.js";
 import { USAGE } from "./usage.js";
@@ -13,6 +14,8 @@ import { buildSystemPrompt } from "../features/project-memory.js";
 import { loadConfig, parseModelRef } from "../config/loader.js";
 import { SessionManager } from "../session/manager.js";
 import { renderHistory } from "./history.js";
+import { CostLedger } from "../cost/ledger.js";
+import { calculateCost, formatCost } from "../cost/pricing.js";
 import { parseSessionChoice, readOneLine, renderSessionChoices } from "./session-choice.js";
 import { runRepl } from "./repl.js";
 import { SkillRegistry, createLoadSkillTool } from "../skills/registry.js";
@@ -56,6 +59,8 @@ async function main(): Promise<number> {
     ? `${process.env.MINIPI_HOME}/sessions`
     : `${process.env.HOME ?? process.env.USERPROFILE ?? "."}/.minipi/sessions`;
   const sessionManager = new SessionManager(sessionsDir);
+  // 费用台账与会话同目录；写入失败在 render 内吞掉，不影响 Agent 循环。
+  const costLedger = new CostLedger(path.join(path.dirname(sessionsDir), "costs.jsonl"));
 
   if (argv.includes("--list-sessions")) {
     const lines = sessionManager.list().map((s) =>
@@ -219,8 +224,9 @@ async function main(): Promise<number> {
       sessionId = id;
     }
   } else {
-    const id = sessionManager.start(projectRoot, config.model ?? "unknown");
-    process.stderr.write(`[session] new ${id}\n`);
+    // 必须赋值：费用台账、消息落盘都依赖 sessionId 指向这个新会话。
+    sessionId = sessionManager.start(projectRoot, config.model ?? "unknown");
+    process.stderr.write(`[session] new ${sessionId}\n`);
   }
 
   // 恢复会话时先把历史对话展示出来；新会话无历史，不输出任何内容。
@@ -324,6 +330,8 @@ async function main(): Promise<number> {
     return report.passRate === 1 ? 0 : 1;
   }
 
+  const render = createRender(costLedger, () => sessionId, () => currentModelLabel);
+
   // 一次性模式（-p）：跑完即退出，保持原有行为。
   if (prompt !== undefined) {
     runtime.subscribe((event: AgentEvent) => render(event));
@@ -369,6 +377,8 @@ async function main(): Promise<number> {
         return { id: found, count: loaded.length };
       },
       historyOf: (id: string) => sessionManager.attach(id).messages,
+      costSummary: (sessionId?: string) => costLedger.summary(sessionId),
+      recentCosts: (limit?: number) => costLedger.recent(limit),
       availableModels: () => [currentModelLabel],
       switchModel: async (ref: string) => {
         const parsed = parseModelRef(ref);
@@ -384,7 +394,23 @@ async function main(): Promise<number> {
   return 0;
 }
 
-function render(event: AgentEvent): void {
+/**
+ * 构造事件渲染器。
+ *
+ * 费用在 usage_reported 到达时计算并落台账；台账写入失败被吞掉，
+ * 与事件落盘的容错策略一致——账务问题不应中断 Agent 循环。
+ *
+ * @param ledger      费用台账。
+ * @param getSessionId 当前会话 id 读取器。
+ * @param getModel     当前模型标识读取器。
+ * @returns 事件渲染函数。
+ */
+function createRender(
+  ledger: CostLedger,
+  getSessionId: () => string | undefined,
+  getModel: () => string,
+): (event: AgentEvent) => void {
+  return (event: AgentEvent): void => {
   switch (event.type) {
     case "message_delta":
       process.stdout.write(event.delta);
@@ -407,19 +433,52 @@ function render(event: AgentEvent): void {
     case "notice":
       process.stderr.write(`[notice:${event.level}] ${event.message}\n`);
       break;
-    case "usage_reported":
+    case "usage_reported": {
       // token 是真实模型返回值；mock 模式下为 0，属预期。
+      const model = getModel();
+      const breakdown = calculateCost(
+        model,
+        {
+          inputTokens: event.usage.inputTokens,
+          outputTokens: event.usage.outputTokens,
+          ...(event.usage.cacheReadTokens !== undefined
+            ? { cacheReadTokens: event.usage.cacheReadTokens }
+            : {}),
+          ...(event.usage.cacheWriteTokens !== undefined
+            ? { cacheWriteTokens: event.usage.cacheWriteTokens }
+            : {}),
+        },
+        event.at,
+      );
+      try {
+        ledger.append({
+          sessionId: getSessionId() ?? "",
+          runId: event.runId,
+          at: event.at,
+          model,
+          cost: breakdown,
+        });
+      } catch {
+        // 台账写入失败不影响 Agent 循环；费用行仍展示，用户可见。
+      }
+      const cacheNote = event.usage.cacheReadTokens !== undefined
+        ? ` cache=${event.usage.cacheReadTokens}` : "";
+      const costText = breakdown.unpriced
+        ? "cost=未定价"
+        : `cost=¥${formatCost(breakdown.totalCost)} (${breakdown.tier})`;
       process.stderr.write(
-        `[usage] in=${event.usage.inputTokens} out=${event.usage.outputTokens} ` +
-        `tools=${event.toolCalls} ${event.durationMs}ms\n`,
+        `[usage] in=${event.usage.inputTokens} out=${event.usage.outputTokens}${cacheNote} ` +
+        `tools=${event.toolCalls} ${event.durationMs}ms ${costText}\n`,
       );
       break;
+    }
     case "run_end":
       process.stdout.write("\n");
       break;
     default:
       break;
   }
+  };
 }
 
 main()

@@ -46,6 +46,10 @@ export interface SlashDeps {
   compact: () => Promise<boolean>;
   /** 读取当前会话的事件日志。 */
   readEvents: () => import("../contracts/events.js").AgentEvent[];
+  /** 读取费用汇总；省略 sessionId 时读全量。 */
+  costSummary: (sessionId?: string) => import("../cost/ledger.js").CostSummary;
+  /** 读取最近费用记录。 */
+  recentCosts: (limit?: number) => import("../cost/ledger.js").CostRecord[];
   /** 请求退出交互循环；由 REPL 注入。独立调用时可省略。 */
   requestExit?: () => void;
 }
@@ -85,6 +89,7 @@ export const HELP_LINES: readonly string[] = [
   "/compact           手动触发上下文压缩",
   "/trace [filter]    回放执行事件链；filter=all|llm|tool|agent|error",
   "/metrics           显示当前会话的运行指标",
+  "/cost [all]        显示费用：默认当前会话，all 为全部",
   "/status            显示当前会话与配置状态",
   "/exit              退出交互模式",
 ];
@@ -209,6 +214,26 @@ export async function executeSlashCommand(input: string, deps: SlashDeps): Promi
         `avg duration      ${Math.round(m.avgDurationMs)}ms`,
         `warnings          ${m.totalWarnings}`,
         `by tool           ${Object.entries(m.byTool).map(([k, v]) => `${k}=${v}`).join(", ") || "-"}`,
+      ];
+    }
+
+    case "/cost": {
+      const all = argument.trim().toLowerCase() === "all";
+      const s = all ? deps.costSummary() : deps.costSummary(deps.sessionId);
+      if (s.runs === 0) return ["还没有费用记录。"];
+      const scope = all ? "全部会话" : "当前会话";
+      return [
+        `=== Cost (${scope}, ${s.runs} runs) ===`,
+        `total cost        ¥${s.totalCost.toFixed(6)}`,
+        `tokens            in=${s.inputTokens} out=${s.outputTokens}`,
+        `cache             read=${s.cacheReadTokens} write=${s.cacheWriteTokens}`,
+        `unpriced runs     ${s.unpricedRuns}`,
+        "",
+        "最近记录:",
+        ...deps.recentCosts(5).map((r) =>
+          `  ${r.cost.tier}  ¥${r.cost.totalCost.toFixed(6)}  ` +
+          `in=${r.cost.billableInputTokens} out=${r.cost.outputTokens} ` +
+          `cache=${r.cost.cacheReadTokens}  ${r.model}`),
       ];
     }
 

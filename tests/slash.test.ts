@@ -25,6 +25,8 @@ function makeDeps(overrides: Partial<SlashDeps> = {}): SlashDeps & { calls: stri
     attachSession: (id) => { calls.push(`attach:${id}`); return 7; },
     resumeLatest: () => { calls.push("resumeLatest"); return { id: "session-2", count: 12 }; },
     historyOf: () => [],
+    costSummary: () => ({ runs: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalCost: 0, unpricedRuns: 0 }),
+    recentCosts: () => [],
     availableModels: () => ["dashscope/test", "mock/mock"],
     switchModel: async (ref) => { calls.push(`model:${ref}`); },
     compact: async () => { calls.push("compact"); return true; },
@@ -48,8 +50,9 @@ describe("斜杠命令解析", () => {
   });
 
   it("帮助文本覆盖所有已实现命令", () => {
-    expect(COMMAND_NAMES.size).toBe(14);
+    expect(COMMAND_NAMES.size).toBe(15);
     expect(COMMAND_NAMES.has("/metrics")).toBe(true);
+    expect(COMMAND_NAMES.has("/cost")).toBe(true);
     expect(COMMAND_NAMES.has("/trace")).toBe(true);
     for (const name of COMMAND_NAMES) expect(name.startsWith("/")).toBe(true);
     expect(HELP_LINES.every((line) => line.startsWith("/"))).toBe(true);
@@ -164,6 +167,48 @@ describe("斜杠命令执行", () => {
     expect(lines.join("\n")).toContain("100.0%");
     expect(lines.join("\n")).toContain("in=50 out=10");
     expect(lines.join("\n")).toContain("read=1");
+  });
+
+  it("/cost 显示当前会话费用", async () => {
+    const deps = makeDeps({
+      costSummary: () => ({
+        runs: 1, inputTokens: 1000, outputTokens: 100,
+        cacheReadTokens: 10, cacheWriteTokens: 0, totalCost: 0.0014,
+        unpricedRuns: 0,
+      }),
+      recentCosts: () => [{
+        sessionId: "session-1", runId: "r1", at: Date.now(),
+        model: "deepseek-v4.1-flash-1017",
+        cost: {
+          billableInputTokens: 1000, outputTokens: 100,
+          cacheReadTokens: 10, cacheWriteTokens: 0,
+          tier: "idle" as const, price: { input: 1, output: 4, cacheRead: 0.02 },
+          inputCost: 0.001, outputCost: 0.0004, cacheReadCost: 0.0000002,
+          totalCost: 0.0014, unpriced: false,
+        },
+      }],
+    });
+    const lines = await executeSlashCommand("/cost", deps);
+    expect(lines[0]).toContain("当前会话");
+    expect(lines.some((l) => l.includes("0.001400"))).toBe(true);
+    expect(lines.some((l) => l.includes("cache=10"))).toBe(true);
+  });
+
+  it("/cost all 显示全部会话", async () => {
+    const deps = makeDeps({
+      costSummary: () => ({
+        runs: 2, inputTokens: 2000, outputTokens: 200,
+        cacheReadTokens: 0, cacheWriteTokens: 0, totalCost: 0.02,
+        unpricedRuns: 1,
+      }),
+    });
+    const lines = await executeSlashCommand("/cost all", deps);
+    expect(lines[0]).toContain("全部会话");
+  });
+
+  it("/cost 无记录时给出提示", async () => {
+    const lines = await executeSlashCommand("/cost", makeDeps());
+    expect(lines[0]).toContain("还没有费用记录");
   });
 
   it("/metrics 无事件时给出提示", async () => {
