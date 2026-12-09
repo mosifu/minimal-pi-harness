@@ -429,6 +429,7 @@ async function main(): Promise<number> {
       slash: slashDeps,
       model: currentModelLabel,
       mode,
+      setMode: (next) => permissions.setMode(next),
       initialMessages,
       onExit: () => { void mcp.shutdown(); },
       // 与 REPL 共用同一条账务链路：TUI 不走 render()，费用必须显式落盘。

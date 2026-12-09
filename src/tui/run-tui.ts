@@ -13,6 +13,8 @@ export interface TuiDeps {
   slash: SlashDeps;
   model: string;
   mode: string;
+  /** Shift+Tab 切换模式时同步到权限系统；未提供则模式只作为展示。 */
+  setMode?: (mode: "ask" | "auto" | "plan") => void;
   initialMessages: readonly import("@earendil-works/pi-agent-core").AgentMessage[];
   /** 请求退出：由 runTui unmount Ink 后调用，CLI 负责 MCP shutdown。 */
   onExit: () => void;
@@ -165,10 +167,16 @@ export async function runTui(deps: TuiDeps): Promise<void> {
     rerender();
   });
 
+  let currentMode = deps.mode;
   const makeProps = () => ({
     lines,
     model: deps.model,
-    mode: deps.mode,
+    mode: currentMode,
+    onModeChange: (mode: "ask" | "auto" | "plan") => {
+      currentMode = mode;
+      deps.setMode?.(mode);
+      rerender();
+    },
     approval: pendingApproval,
     getCost: () => deps.slash.costSummary(),
     onSubmit: async (text: string) => {

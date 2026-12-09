@@ -3,6 +3,7 @@ import { Box, Text, useInput, useStdout } from "ink";
 import type { CostSummary } from "../cost/ledger.js";
 import type { ApprovalRequest } from "../permissions/approval.js";
 import { completeCommand, navigateHistory, pushHistory, type HistoryDirection } from "../cli/completion.js";
+import { formatLine, formatStatusBar, isNoiseLine } from "./format.js";
 
 /** 一条展示用的对话行。 */
 export interface DisplayLine {
@@ -34,7 +35,12 @@ export interface AppProps {
   approval?: ApprovalRequest;
   /** 审批答复回调。 */
   onApproval?: (answer: "y" | "l" | "n") => void;
+  /** Shift+Tab 切换权限模式；未提供时该快捷键无效。 */
+  onModeChange?: (mode: "ask" | "auto" | "plan") => void;
 }
+
+/** 权限模式循环顺序，与 Claude Code 的 Shift+Tab 一致。 */
+export const MODE_CYCLE = ["ask", "auto", "plan"] as const;
 
 /**
  * 全屏 TUI 主组件（纯受控）。
@@ -76,6 +82,13 @@ export function App(props: AppProps): React.ReactElement {
       void submit();
       return;
     }
+    if (key.tab && key.shift) {
+      // Shift+Tab：循环权限模式（Claude Code 标志性交互）。
+      const idx = MODE_CYCLE.indexOf(props.mode as (typeof MODE_CYCLE)[number]);
+      const next = MODE_CYCLE[(idx + 1) % MODE_CYCLE.length]!;
+      props.onModeChange?.(next);
+      return;
+    }
     if (key.tab) {
       // 只有输入 / 前缀时才补全，普通任务文本保持原样。
       const result = completeCommand(input);
@@ -112,48 +125,56 @@ export function App(props: AppProps): React.ReactElement {
   const feeText = cost.runs === 0 ? "¥0.000000 (0 runs)"
     : `¥${cost.totalCost.toFixed(6)} (${cost.runs} runs${cost.unpricedRuns ? `, ${cost.unpricedRuns} 未定价` : ""}${cost.legacyRuns ? `, ⚠${cost.legacyRuns} 旧口径` : ""})`;
 
+  // 上下文占用：复用 /context 的真实 token 累计，不引入估算。
+  const ctxUsed = props.getCost().inputTokens + props.getCost().outputTokens;
+  const ctxPct = Math.min(100, (ctxUsed / 60_000) * 100);
+
   return (
     <Box flexDirection="column" height={terminal?.rows ?? 24}>
-      {/* 对话区 */}
+      {/* 对话区：无边框、无角色前缀，Claude Code 风格 */}
       <Box flexDirection="column" flexGrow={1} paddingX={1}>
-        {props.lines.slice(-40).map((line) => (
-          <Box key={line.id} flexDirection="row">
-            <Text color={line.speaker === "you" ? "green" : line.speaker === "gate" ? "yellow" : line.isError ? "red" : "cyan"} bold>
-              {line.speaker === "you" ? "> " : `${line.speaker}: `}
-            </Text>
-            <Text wrap="wrap" color={line.isError ? "red" : undefined}>{line.text}</Text>
-          </Box>
-        ))}
+        {props.lines.slice(-40).filter((line) => !isNoiseLine(line)).map((line) => {
+          const f = formatLine(line);
+          return (
+            <Box key={line.id} flexDirection="row">
+              {f.marker ? <Text color={f.markerColor}>{f.marker}</Text> : null}
+              <Text wrap="wrap" color={f.textColor} bold={f.bold}>{f.text}</Text>
+            </Box>
+          );
+        })}
       </Box>
 
-      {/* 审批条 */}
+      {/* 审批：单行紧凑提示 */}
       {props.approval ? (
-        <Box borderStyle="round" borderColor="yellow" paddingX={1} marginX={1}>
+        <Box paddingX={1}>
           <Text color="yellow">
-            审批 {props.approval.toolName} {JSON.stringify(props.approval.args).slice(0, Math.max(0, width - 40))}
+            {"⚠ 审批 "}{props.approval.toolName}{" "}
+            {JSON.stringify(props.approval.args).slice(0, Math.max(0, width - 40))}
             {"  [y]一次 [l]永久 [n]拒绝"}
           </Text>
         </Box>
       ) : null}
 
-      {/* 状态栏：模型 / 模式 / 费用 / token */}
-      <Box borderStyle="single" borderColor="gray" paddingX={1} marginX={1}>
-        <Text dimColor>
-          {props.model} · {props.mode} · fee {feeText} · in {cost.inputTokens} out {cost.outputTokens} cache {cost.cacheReadTokens}
-        </Text>
-      </Box>
-
-      {/* 候选提示：Tab 补全多候选时展示，避免盲猜 */}
+      {/* 候选提示 */}
       {hint ? (
-        <Box paddingX={2}>
-          <Text color="yellow" dimColor>{hint.slice(0, Math.max(0, width - 4))}</Text>
+        <Box paddingX={1}>
+          <Text color="yellow" dimColor>{hint.slice(0, Math.max(0, width - 2))}</Text>
         </Box>
       ) : null}
 
-      {/* 输入框 */}
-      <Box borderStyle="round" borderColor={pending ? "gray" : "green"} paddingX={1} marginX={1}>
-        <Text color="green" bold>{pending ? "… " : "> "}</Text>
+      {/* 输入框：单行、无边框（Claude Code 风格） */}
+      <Box paddingX={1}>
+        <Text color="green" bold>{pending ? "● " : "> "}</Text>
         <Text>{input}</Text>
+        {!pending && !input ? <Text dimColor> 输入任务，/help 查看命令，Shift+Tab 切换模式</Text> : null}
+      </Box>
+
+      {/* 底部状态栏：单行、无边框 */}
+      <Box paddingX={1}>
+        <Text dimColor>
+          {formatStatusBar(props.model, props.mode, ctxPct, feeText)}
+          {" · in "}{cost.inputTokens}{" out "}{cost.outputTokens}{" cache "}{cost.cacheReadTokens}
+        </Text>
       </Box>
     </Box>
   );

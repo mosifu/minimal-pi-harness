@@ -100,7 +100,8 @@ try {
   log("TUI_RETURNED exited=" + exited);
   log("NO_HISTORY_PLACEHOLDER=" + !clean.includes("没有可展示的对话文本"));
   log("HAS_REAL_ANSWER=" + clean.includes("收到"));
-  log("HAS_FEE=" + clean.includes("fee"));
+  // 状态栏用 ¥ 符号显示费用（Claude Code 风格，不再写 "fee" 字样）。
+  log("HAS_FEE=" + /¥\d+\.\d{6}/.test(clean));
   log("LEDGER_RECORDS=" + ledger.load().length);
 } catch (e) {
   log("ERROR: " + (e?.stack || String(e)));

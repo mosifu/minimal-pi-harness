@@ -1,0 +1,182 @@
+EVENT_DELTA="TTY 测试回答"
+EVENT_RUN_END=completed
+TUI_RETURNED exited=true
+NO_HISTORY_PLACEHOLDER=true
+HAS_ANSWER=true
+HAS_FEE=false
+SCREEN_LEN=972
+[?2026h
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ >  输入任务，/help 查看命令，Shift+Tab 切换模式
+ mock · ask · ctx [░░░░░░░░░░] 0% · ¥0.000000 (0 runs) · in 0 out 0 cache 0[?2026l[?2026h[1;1H[J
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ > 你好
+ mock · ask · ctx [░░░░░░░░░░] 0% · ¥0.000000 (0 runs) · in 0 out 0 cache 0[?2026l[?2026h[1;1H[J > 你好
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ●
+ mock · ask · ctx [░░░░░░░░░░] 0% · ¥0.000000 (0 runs) · in 0 out 0 cache 0[?2026l[?2026h[1;1H[J > 你好
+ TTY 测试回答
+ [completed]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ >  输入任务，/help 查看命令，Shift+Tab 切换模式
+ mock · ask · ctx [█░░░░░░░░░] 0% · ¥0.000000 (1 runs, 1 未定价) · in 5 out 2 cache 0[?2026l[?2026h[1;1H[J > 你好
+ TTY 测试回答
+ [completed]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ > /exit
+ mock · ask · ctx [█░░░░░░░░░] 0% · ¥0.000000 (1 runs, 1 未定价) · in 5 out 2 cache 0[?2026l[?2026h[1;1H[J > 你好
+ TTY 测试回答
+ [completed]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ > /exit
+ mock · ask · ctx [█░░░░░░░░░] 0% · ¥0.000000 (1 runs, 1 未定价) · in 5 out 2 cache 0[?2026l[?25h[?25h
