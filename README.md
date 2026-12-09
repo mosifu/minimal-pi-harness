@@ -82,7 +82,7 @@ npm test
 npm run build
 ```
 
-当前 257 条测试，全部离线可跑（28 个测试文件；分类明细以各测试文件为准）。
+当前 284 条测试，全部离线可跑（31 个测试文件；分类明细以各测试文件为准）。
 `npm run test:coverage` 输出 V8 覆盖率（当前行 78.36% / 分支 60.11% / 函数 79.78%）。
 
 ## 安全边界
@@ -132,7 +132,7 @@ npm run build
 
 已实现：自动压缩摘要（LLM 摘要 + 降级占位）。
 
-已实现：Ink 全屏 TUI（--tui）与普通 REPL 双界面、15 条斜杠命令、执行链路追踪、人工审批回调、工具状态分离、取消传播、Agent 评估中心与 token 费用台账（2026-12-07）。
+已实现：Ink 全屏 TUI（--tui）与普通 REPL 双界面、16 条斜杠命令、执行链路追踪、人工审批回调、工具状态分离、取消传播、Agent 评估中心与 token 费用台账（2026-12-07）。
 
 运行时依赖：`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`zod`、
 `@modelcontextprotocol/sdk`（MCP stdio 协议，官方 SDK 避免自研 JSON-RPC）。Node 22+。

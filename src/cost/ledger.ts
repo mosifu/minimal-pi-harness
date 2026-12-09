@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { CostBreakdown } from "./pricing.js";
+import { appendJsonLine } from "../jsonl.js";
 
 /** 一条费用记录，与 usage_reported 事件一一对应。 */
 export interface CostRecord {
@@ -53,7 +54,7 @@ export class CostLedger {
   /** 追加一条记录。 */
   append(record: CostRecord): void {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    fs.appendFileSync(this.file, `${JSON.stringify(record)}\n`, "utf8");
+    appendJsonLine(this.file, record);
   }
 
   /** 读取全部记录；坏行跳过，容忍进程硬杀造成的半行。 */

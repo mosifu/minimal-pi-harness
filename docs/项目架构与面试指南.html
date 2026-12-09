@@ -159,9 +159,9 @@
 
   <div class="grid g4">
     <div class="card stat"><b>47</b><span>源文件 / 5818 行</span></div>
-    <div class="card stat"><b>257</b><span>测试 / 28 文件</span></div>
+    <div class="card stat"><b>284</b><span>测试 / 28 文件</span></div>
     <div class="card stat"><b>12</b><span>产品级事件类型</span></div>
-    <div class="card stat"><b>18</b><span>已归档修复记录</span></div>
+    <div class="card stat"><b>19</b><span>已归档修复记录</span></div>
   </div>
 
   <h3>与 Claude Code / Codex 的异同</h3>
@@ -597,7 +597,7 @@ minipi --compare old.json new.json</code></pre>
   <h2><span class="num">10</span>质量与故障</h2>
   <h3>门禁与覆盖率</h3>
   <div class="grid g4">
-    <div class="card stat"><b>257</b><span>测试全过</span></div>
+    <div class="card stat"><b>284</b><span>测试全过</span></div>
     <div class="card stat"><b>78.43%</b><span>语句覆盖</span></div>
     <div class="card stat"><b>65.92%</b><span>分支覆盖</span></div>
     <div class="card stat"><b>80.84%</b><span>行覆盖</span></div>
@@ -613,7 +613,7 @@ minipi --compare old.json new.json</code></pre>
   </table>
   <p class="muted">结论：超时发生在 provider 请求阶段，不是代码缺陷。依据是错误来自 Pi 的 <code>AssistantMessage.errorMessage</code>、同一构建产物第 3 次成功、mock 链路从不超时。</p>
 
-  <h3>18 条修复记录的分类</h3>
+  <h3>19 条修复记录的分类</h3>
   <div class="grid g4">
     <div class="card"><h4>功能性 <span class="pill p-blue">3</span></h4><p>流式丢失、mock 误报、错误终态误报</p></div>
     <div class="card"><h4>权限安全 <span class="pill p-red">4</span></h4><p>Plan Mode 误判、重定向绕过、白名单越界读</p></div>
@@ -695,7 +695,7 @@ minipi --compare old.json new.json</code></pre>
   </div></details>
 
   <details><summary>Agent 评估与传统单测的区别？</summary><div class="ans">
-    <p>单测验证确定性逻辑，断言输入输出；Agent 输出不确定，需要指标（成功率、工具失败率、token、耗时）与数据集回归（passRate）来衡量。本项目两者都有：257 条单测 + 数据集评估 + <code>--compare</code> 版本对比。</p>
+    <p>单测验证确定性逻辑，断言输入输出；Agent 输出不确定，需要指标（成功率、工具失败率、token、耗时）与数据集回归（passRate）来衡量。本项目两者都有：284 条单测 + 数据集评估 + <code>--compare</code> 版本对比。</p>
   </div></details>
 
   <details><summary>项目最大的技术短板是什么？</summary><div class="ans">

@@ -1,6 +1,7 @@
 import { aggregateMetrics } from "../evaluation/metrics.js";
 import { renderHistory } from "./history.js";
 import { formatTrace, renderTrace, type TraceFilter } from "./trace.js";
+import { renderContext } from "../context/stats.js";
 
 /**
  * 斜杠命令解析与执行。
@@ -50,6 +51,8 @@ export interface SlashDeps {
   costSummary: (sessionId?: string) => import("../cost/ledger.js").CostSummary;
   /** 读取最近费用记录。 */
   recentCosts: (limit?: number) => import("../cost/ledger.js").CostRecord[];
+  /** 读取上下文统计快照；未提供时 /context 提示不可用。 */
+  contextSnapshot?: () => import("../context/stats.js").ContextSnapshot;
   /** 请求退出交互循环；由 REPL 注入。独立调用时可省略。 */
   requestExit?: () => void;
 }
@@ -87,6 +90,7 @@ export const HELP_LINES: readonly string[] = [
   "/skills            列出已发现的技能",
   "/mcp               显示 MCP 服务器状态",
   "/compact           手动触发上下文压缩",
+  "/context           显示上下文占用与距自动压缩的余量",
   "/trace [filter]    回放执行事件链；filter=all|llm|tool|agent|error",
   "/metrics           显示当前会话的运行指标",
   "/cost [all]        显示费用：默认当前会话，all 为全部",
@@ -239,6 +243,10 @@ export async function executeSlashCommand(input: string, deps: SlashDeps): Promi
           `cache=${r.cost.cacheReadTokens}  ${r.model}`),
       ];
     }
+
+    case "/context":
+      if (!deps.contextSnapshot) return ["上下文统计不可用（宿主未提供快照）"];
+      return renderContext(deps.contextSnapshot());
 
     case "/status":
       return [

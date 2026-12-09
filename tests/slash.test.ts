@@ -50,10 +50,11 @@ describe("斜杠命令解析", () => {
   });
 
   it("帮助文本覆盖所有已实现命令", () => {
-    expect(COMMAND_NAMES.size).toBe(15);
+    expect(COMMAND_NAMES.size).toBe(16);
     expect(COMMAND_NAMES.has("/metrics")).toBe(true);
     expect(COMMAND_NAMES.has("/cost")).toBe(true);
     expect(COMMAND_NAMES.has("/trace")).toBe(true);
+    expect(COMMAND_NAMES.has("/context")).toBe(true);
     for (const name of COMMAND_NAMES) expect(name.startsWith("/")).toBe(true);
     expect(HELP_LINES.every((line) => line.startsWith("/"))).toBe(true);
   });
@@ -145,6 +146,22 @@ describe("斜杠命令执行", () => {
     const status = await executeSlashCommand("/status", deps);
     expect(status.join(" ")).toContain("session-1");
     expect(status.join(" ")).toContain("ask");
+  });
+
+  it("/context 展示上下文统计，缺失快照时如实提示", async () => {
+    const without = await executeSlashCommand("/context", makeDeps());
+    expect(without.join(" ")).toContain("不可用");
+
+    const deps = makeDeps({
+      contextSnapshot: () => ({
+        messageCount: 8, inputTokens: 1000, outputTokens: 200,
+        cacheReadTokens: 0, cacheWriteTokens: 0,
+        compactAboveTokens: 60000, skillCount: 2, mcpServerCount: 1, toolCount: 7,
+      }),
+    });
+    const lines = await executeSlashCommand("/context", deps);
+    expect(lines.join("\n")).toContain("消息数            8");
+    expect(lines.join("\n")).toContain("不是字符数估算");
   });
 
   it("/compact 调用压缩器", async () => {

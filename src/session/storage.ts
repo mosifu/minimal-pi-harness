@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AgentEvent } from "../contracts/events.js";
+import { appendJsonLine } from "../jsonl.js";
 
 /**
  * 会话封面（文件第一行）。
@@ -91,13 +92,13 @@ export class SessionStorage {
   appendMessage(id: string, message: AgentMessage): void {
     this.init();
     const record: SessionRecord = { type: "message", message };
-    fs.appendFileSync(this.fileOf(id), `${JSON.stringify(record)}\n`, "utf8");
+    appendJsonLine(this.fileOf(id), record);
   }
 
-  /** 追加一条产品级事件；坏行不影响后续读取。 */
+  /** 追加一条产品级事件；坏行不影响后续读取，硬杀半行由 appendJsonLine 修复。 */
   appendEvent(id: string, event: AgentEvent): void {
     this.init();
-    fs.appendFileSync(this.eventFileOf(id), `${JSON.stringify(event)}\n`, "utf8");
+    appendJsonLine(this.eventFileOf(id), event);
   }
 
   /**

@@ -81,6 +81,15 @@ describe("费用台账", () => {
     expect(ledger.recent(1)[0]?.cost.totalCost).toBe(0.2);
   });
 
+  it("硬杀半行后追加的新记录仍完整可读（FIX-019）", () => {
+    const ledger = new CostLedger(file);
+    ledger.append(record("s1", 0.5));
+    fs.appendFileSync(file, '{"sessionId":"s1","at":', "utf8");
+    ledger.append(record("s2", 0.7));
+    const rows = ledger.load();
+    expect(rows.map((r) => r.sessionId)).toEqual(["s1", "s2"]);
+  });
+
   it("容忍坏行，不因半行崩溃", () => {
     const ledger = new CostLedger(file);
     ledger.append(record("s1", 0.5));

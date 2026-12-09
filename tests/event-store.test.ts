@@ -49,6 +49,23 @@ describe("事件日志独立存储", () => {
     expect(storage.loadEvents("s1").map((e) => e.eventId)).toEqual(["r1:0", "r1:1"]);
   });
 
+  it("硬杀留下半行后，重启追加的新事件仍完整可读", () => {
+    const storage = new SessionStorage(dir);
+    storage.create({ id: "s1", cwd: dir, createdAt: "now", model: "mock" });
+    storage.appendEvent("s1", event("r1:0"));
+
+    // 模拟进程在 write 中途被杀：留下无换行的半截 JSON。
+    fs.appendFileSync(path.join(dir, "s1.events.jsonl"), '{"eventId":"r1:1","sequence":', "utf8");
+
+    // 新进程继续追加：appendFileSync 会接在半行后面，形成一条坏行 + 一条好行。
+    storage.appendEvent("s1", event("r1:2"));
+    const ids = storage.loadEvents("s1").map((e) => e.eventId);
+
+    expect(ids).toContain("r1:0");
+    expect(ids).toContain("r1:2");
+    expect(ids).not.toContain("r1:1");
+  });
+
   it("读取不存在的会话返回空数组", () => {
     expect(new SessionStorage(dir).loadEvents("missing")).toEqual([]);
   });

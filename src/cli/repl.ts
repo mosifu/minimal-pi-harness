@@ -3,6 +3,7 @@ import type { AgentEvent } from "../contracts/events.js";
 import { parseApproval, type ApprovalRequest } from "../permissions/approval.js";
 import type { TinyCodeRuntime } from "../pi/runtime.js";
 import { executeSlashCommand, type SlashDeps } from "./slash.js";
+import { completeCommand } from "./completion.js";
 
 /**
  * 构造人工审批回调。
@@ -85,6 +86,12 @@ export async function runRepl(deps: ReplDeps): Promise<void> {
         input: process.stdin,
         output: process.stdout,
         terminal: Boolean(process.stdin.isTTY),
+        // Tab 补全斜杠命令；普通输入不被改动。
+        // 回调签名是 (line, callback)，Node 会在 TTY 下自动处理 Tab 键。
+        completer: (line: string, callback: (err: Error | null, result?: [string[], string]) => void) => {
+          const result = completeCommand(line);
+          callback(null, [result.candidates, result.text]);
+        },
       });
       rl.on("line", (line) => {
         queue.push(line);

@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react";
 import { Box, Text, useInput, useStdout } from "ink";
 import type { CostSummary } from "../cost/ledger.js";
 import type { ApprovalRequest } from "../permissions/approval.js";
+import { completeCommand, navigateHistory, pushHistory, type HistoryDirection } from "../cli/completion.js";
 
 /** 一条展示用的对话行。 */
 export interface DisplayLine {
@@ -45,10 +46,16 @@ export function App(props: AppProps): React.ReactElement {
   const { stdout } = useStdout();
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
+  const [history, setHistory] = useState<readonly string[]>([]);
+  const [historyCursor, setHistoryCursor] = useState(-1);
+  const [hint, setHint] = useState("");
 
   const submit = useCallback(async () => {
     const text = input.trim();
     if (!text || pending) return;
+    setHistory((prev) => pushHistory(prev, text));
+    setHistoryCursor(-1);
+    setHint("");
     setInput("");
     setPending(true);
     try {
@@ -69,15 +76,33 @@ export function App(props: AppProps): React.ReactElement {
       void submit();
       return;
     }
+    if (key.tab) {
+      // 只有输入 / 前缀时才补全，普通任务文本保持原样。
+      const result = completeCommand(input);
+      setInput(result.text);
+      setHint(result.candidates.length > 1 ? result.candidates.join("  ") : "");
+      return;
+    }
+    if (key.upArrow || key.downArrow) {
+      const direction: HistoryDirection = key.upArrow ? "prev" : "next";
+      const result = navigateHistory(history, historyCursor, direction, input);
+      setInput(result.text);
+      setHistoryCursor(result.cursor);
+      return;
+    }
     if (key.backspace || key.delete) {
       setInput((prev) => prev.slice(0, -1));
+      setHint("");
       return;
     }
     if (key.ctrl && value === "c") {
       void props.onCommand("/exit");
       return;
     }
-    if (value && !key.ctrl && !key.meta) setInput((prev) => prev + value);
+    if (value && !key.ctrl && !key.meta) {
+      setInput((prev) => prev + value);
+      setHint("");
+    }
   }, { isActive: true });
 
   // Ink 的 useStdout 返回 WritableStream，实际 Node stdout 带 columns/rows。
@@ -117,6 +142,13 @@ export function App(props: AppProps): React.ReactElement {
           {props.model} · {props.mode} · fee {feeText} · in {cost.inputTokens} out {cost.outputTokens} cache {cost.cacheReadTokens}
         </Text>
       </Box>
+
+      {/* 候选提示：Tab 补全多候选时展示，避免盲猜 */}
+      {hint ? (
+        <Box paddingX={2}>
+          <Text color="yellow" dimColor>{hint.slice(0, Math.max(0, width - 4))}</Text>
+        </Box>
+      ) : null}
 
       {/* 输入框 */}
       <Box borderStyle="round" borderColor={pending ? "gray" : "green"} paddingX={1} marginX={1}>

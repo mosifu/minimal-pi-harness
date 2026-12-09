@@ -6,6 +6,8 @@ import { VERSION } from "../version.js";
 import { USAGE } from "./usage.js";
 import { ModelRegistry } from "../model/registry.js";
 import { createPiTools } from "../pi/adapter.js";
+import { createBuiltinTools } from "../tools/index.js";
+import { accumulateUsage, DEFAULT_COMPACT_THRESHOLD } from "../context/stats.js";
 import { TinyCodeRuntime } from "../pi/runtime.js";
 import { PermissionManager, type PermissionMode } from "../permissions/manager.js";
 import { HookBus } from "../features/hooks.js";
@@ -18,6 +20,7 @@ import { CostLedger } from "../cost/ledger.js";
 import { formatCost } from "../cost/pricing.js";
 import { recordUsage } from "../cost/recorder.js";
 import { parseSessionChoice, readOneLine, renderSessionChoices } from "./session-choice.js";
+import { loadOnboarding, markOnboardingSeen, needsOnboarding, onboardingText } from "../onboarding.js";
 import { runRepl } from "./repl.js";
 import { SkillRegistry, createLoadSkillTool } from "../skills/registry.js";
 import { McpManager } from "../mcp/manager.js";
@@ -342,6 +345,13 @@ async function main(): Promise<number> {
     return outcome.status === "completed" ? 0 : 1;
   }
 
+  // 首次引导：只在 TTY + 交互模式展示，不污染管道/自动化输出。
+  // 状态写入失败被吞掉，因此不会因 home 只读而阻断启动。
+  if (process.stdin.isTTY && process.stdout.isTTY && needsOnboarding(loadOnboarding())) {
+    process.stdout.write(onboardingText(currentModelLabel));
+    markOnboardingSeen();
+  }
+
   // 斜杠命令依赖：TUI 与原 REPL 共用同一套业务逻辑。
   const slashDeps: import("./slash.js").SlashDeps = {
       get sessionId() { return sessionId; },
@@ -386,6 +396,21 @@ async function main(): Promise<number> {
       },
       compact: () => runtime.compactNow(),
       readEvents: () => sessionManager.readEvents(),
+      contextSnapshot: () => {
+        const events = sessionManager.readEvents();
+        const usage = accumulateUsage(events);
+        return {
+          messageCount: runtime.messageCount,
+          inputTokens: usage.input,
+          outputTokens: usage.output,
+          cacheReadTokens: usage.cacheRead,
+          cacheWriteTokens: usage.cacheWrite,
+          compactAboveTokens: config.context?.compactAboveTokens ?? DEFAULT_COMPACT_THRESHOLD,
+          skillCount: skills.size,
+          mcpServerCount: mcp.statuses().length,
+          toolCount: createBuiltinTools().length,
+        };
+      },
   };
 
   // TUI 模式：全屏渲染，事件驱动重绘。需真实 TTY，否则退回原 REPL。
