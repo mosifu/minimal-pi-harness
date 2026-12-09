@@ -1,14 +1,14 @@
 === 真实模型性能基准 ===
-时间: 2026-12-09T12:14:43.304Z
+时间: 2026-12-09T12:47:02.928Z
 模型配置: .minipi/config.json（密钥来自环境变量，不写入文件）
 样本数: 3，成功: 3
 
-run 1: exit=0 6162ms answer=true [usage] in=1964 out=3 cache=0 tools=0 1204ms cost=¥0.003952 (busy)
-run 2: exit=0 5757ms answer=true [usage] in=44 out=3 cache=1920 tools=0 1147ms cost=¥0.000189 (busy)
-run 3: exit=0 5361ms answer=true [usage] in=44 out=3 cache=1920 tools=0 855ms cost=¥0.000189 (busy)
+run 1: exit=0 5820ms answer=true [usage] in=44 out=3 cache=1920 tools=0 1252ms cost=¥0.000189 (busy)
+run 2: exit=0 3028ms answer=true [usage] in=94 out=3 cache=1920 tools=0 1205ms cost=¥0.000289 (busy)
+run 3: exit=0 3688ms answer=true [usage] in=44 out=3 cache=1920 tools=0 1698ms cost=¥0.000189 (busy)
 
-成功样本中位数: 5757ms
-最快: 5361ms  最慢: 6162ms
+成功样本中位数: 3688ms
+最快: 3028ms  最慢: 5820ms
 
 说明：耗时包含 Node 启动 + 配置加载 + MCP 连接 + 真实模型往返；
       这是端到端用户感知延迟，不是单次 API 延迟。

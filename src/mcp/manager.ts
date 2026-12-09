@@ -20,6 +20,8 @@ export class McpManager {
   private readonly clients = new Map<string, McpClient>();
   private readonly toolCache = new Map<string, McpToolInfo[]>();
   private readonly configs = new Map<string, import("./schema.js").McpServerConfig>();
+  /** 单台连接的并发去重；懒连接下避免重复握手。 */
+  private readonly connecting = new Map<string, Promise<void>>();
 
   constructor(servers: Record<string, McpServerInput>) {
     for (const [name, input] of Object.entries(servers)) {
@@ -67,6 +69,35 @@ export class McpManager {
 
   toolsOf(serverName: string): McpToolInfo[] {
     return this.toolCache.get(serverName) ?? [];
+  }
+
+  /**
+   * 按需连接单台服务器并缓存工具元数据。
+   *
+   * 与 startAll 的区别：只拉起指定子进程，供懒连接路径使用。
+   * 并发调用共享同一个 Promise，避免重复握手。
+   *
+   * @param serverName 服务器名。
+   * @returns true 表示已连接。
+   */
+  async ensureServerConnected(serverName: string): Promise<boolean> {
+    const client = this.clients.get(serverName);
+    if (!client) return false;
+    if (client.status === "connected") return true;
+    let pending = this.connecting.get(serverName);
+    if (!pending) {
+      pending = (async () => {
+        await client.connect();
+        if (client.status === "connected") {
+          this.toolCache.set(serverName, await client.listTools());
+        }
+      })();
+      this.connecting.set(serverName, pending);
+    }
+    await pending;
+    // 重新从 map 读取，避免 TS 对 client.status 的流分析误判
+    // （connect 内部会改状态，但静态分析看不到）。
+    return this.clients.get(serverName)?.status === "connected";
   }
 
   /**

@@ -23,8 +23,8 @@ import { parseSessionChoice, readOneLine, renderSessionChoices } from "./session
 import { loadOnboarding, markOnboardingSeen, needsOnboarding, onboardingText } from "../onboarding.js";
 import { runRepl } from "./repl.js";
 import { SkillRegistry, createLoadSkillTool } from "../skills/registry.js";
-import { McpManager } from "../mcp/manager.js";
-import { mcpToolsToAgentTools } from "../mcp/adapter.js";
+import { LazyMcpManager, readToolCache } from "../mcp/lazy.js";
+import { mcpToolsFromCache } from "../mcp/adapter.js";
 import { parseMcpServers } from "../mcp/schema.js";
 import type { AgentEvent } from "../contracts/events.js";
 
@@ -167,16 +167,24 @@ async function main(): Promise<number> {
     process.stderr.write(`[skills] discovered ${skills.size}\n`);
   }
 
-  // MCP：并行连接 stdio 服务器；单台故障降级为状态，不影响启动。
+  // MCP 懒连接：启动阶段只读本地工具元数据缓存，不拉起 stdio 子进程。
+  // 首次运行无缓存时才连接一次以建立缓存；工具在首次调用时按需连接。
   const mcpConfigs = parseMcpServers(config.mcpServers);
-  const mcp = new McpManager(mcpConfigs);
+  const cachedMcpTools = readToolCache(mcpConfigs);
+  const mcp = new LazyMcpManager(mcpConfigs, cachedMcpTools);
+  const mcpCacheMissing = mcp.size > 0 && cachedMcpTools === null;
+  if (mcpCacheMissing) {
+    await mcp.connectAll(); // 首次运行：建立缓存，之后启动不再付这笔开销。
+    mcp.refreshCachedTools(); // 让本次 Agent 也能注册到真实 MCP 工具。
+  }
   if (mcp.size > 0) {
-    await mcp.startAll();
-    const connected = mcp.statuses().filter((s) => s.status === "connected").length;
-    process.stderr.write(`[mcp] ${connected}/${mcp.size} servers connected\n`);
+    const mode = mcpCacheMissing ? "已连接并建立缓存" : "缓存就绪（按需连接）";
+    process.stderr.write(`[mcp] ${mcp.size} servers: ${mode}\n`);
   }
 
   if (argv.includes("--mcp")) {
+    // --mcp 语义是查看真实状态，因此强制连接后展示。
+    await mcp.connectAll();
     const statuses = mcp.statuses();
     for (const status of statuses) {
       const suffix = status.error ? ` (${status.error})` : "";
@@ -255,7 +263,7 @@ async function main(): Promise<number> {
     streamFn: models.streamFn,
     tools: createPiTools(projectRoot, [
       ...(skills.size > 0 ? [createLoadSkillTool(skills)] : []),
-      ...mcpToolsToAgentTools(mcp),
+      ...mcpToolsFromCache(mcp.allCachedTools(), mcp),
     ]),
     permissions,
     hooks,

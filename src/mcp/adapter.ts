@@ -43,7 +43,7 @@ function mcpToolToAgentTool(
   registeredName: string,
   serverName: string,
   tool: McpToolInfo,
-  manager: McpManager,
+  manager: { callTool(server: string, tool: string, args: Record<string, unknown>): Promise<import("./client.js").McpCallResult> },
 ): AgentTool {
   return {
     name: registeredName,
@@ -68,6 +68,37 @@ function mcpToolToAgentTool(
       };
     },
   };
+}
+
+/**
+ * 从缓存元数据注册 MCP 工具（懒连接路径）。
+ *
+ * 与 mcpToolsToAgentTools 的区别：不要求服务器已连接，工具元数据来自上次枚举结果。
+ * 首次调用时由 LazyMcpManager 触发真正连接；因此启动阶段无需拉起子进程。
+ *
+ * @param cache         每服务器工具元数据。
+ * @param manager       懒连接管理器，用于委托实际调用。
+ * @param existingNames 已被占用的工具名集合。
+ * @returns 适配后的工具数组。
+ */
+export function mcpToolsFromCache(
+  cache: Record<string, import("./client.js").McpToolInfo[]>,
+  manager: import("./lazy.js").LazyMcpManager,
+  existingNames?: ReadonlySet<string>,
+): AgentTool[] {
+  const tools: AgentTool[] = [];
+  const occupied = new Set(existingNames ?? createBuiltinTools().map((t) => t.name));
+
+  for (const [serverName, serverTools] of Object.entries(cache)) {
+    for (const tool of serverTools) {
+      let name = tool.name;
+      if (occupied.has(name)) name = `${serverName}_${name}`;
+      if (occupied.has(name)) continue;
+      occupied.add(name);
+      tools.push(mcpToolToAgentTool(name, serverName, tool, manager));
+    }
+  }
+  return tools;
 }
 
 /** MCP 工具携带 JSON Schema；保证是合法的 object 型模式。 */
