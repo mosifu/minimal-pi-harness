@@ -6,8 +6,8 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    // Demo 脚本是 Node ESM，需要 console/process 等全局；TS 源码不涉及。
-    files: ["demo/**/*.mjs", "scripts/**/*.mjs"],
+    // Demo、验证脚本与 QA 复现脚本都是 Node ESM，需要 console/process 等全局；TS 源码不涉及。
+    files: ["demo/**/*.mjs", "scripts/**/*.mjs", "test-artifacts/**/*.mjs"],
     languageOptions: {
       globals: {
         console: "readonly", process: "readonly",

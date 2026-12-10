@@ -46,6 +46,28 @@ describe("MCP 工具元数据缓存", () => {
     const b = fingerprintOf({ command: "node", args: ["s.mjs"], env: { A: "2" } });
     expect(a).toBe(b);
   });
+
+  // BUG-R9-001：一台有工具、一台空列表的残缺缓存不能冒充完整缓存。
+  // 若被当成命中，启动会跳过 connectAll，未连接服务器的工具永远无法注册。
+  it("任一服务器缓存工具为空时整体失效，回退到全量连接补齐", () => {
+    const two = {
+      serverA: { command: "node", args: ["a.mjs"] },
+      serverB: { command: "node", args: ["b.mjs"] },
+    };
+    // 模拟 connectOne 只写了 A 的真实工具、B 留下空列表的残缺缓存。
+    writeToolCache(two, { serverA: tools }, dir);
+    expect(readToolCache(two, dir)).toBeNull();
+  });
+
+  it("双服务器均有工具时缓存可正常读取", () => {
+    const two = {
+      serverA: { command: "node", args: ["a.mjs"] },
+      serverB: { command: "node", args: ["b.mjs"] },
+    };
+    const toolB: McpToolInfo[] = [{ name: "bee", description: "B", inputSchema: { type: "object" } }];
+    writeToolCache(two, { serverA: tools, serverB: toolB }, dir);
+    expect(readToolCache(two, dir)).toEqual({ serverA: tools, serverB: toolB });
+  });
 });
 
 describe("LazyMcpManager", () => {

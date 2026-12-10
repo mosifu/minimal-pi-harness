@@ -31,8 +31,9 @@ export function fingerprintOf(input: McpServerInput): string {
 /**
  * 读取工具元数据缓存。
  *
- * 坏文件、版本不符、指纹变化都返回 null，让调用方回退到连接枚举。
- * 缓存是性能优化，绝不能因为缓存损坏影响功能。
+ * 坏文件、版本不符、指纹变化、任一服务器工具列表为空都返回 null，
+ * 让调用方回退到连接枚举。空列表意味着写入时尚未连接，不能冒充完整缓存。
+ * 缓存是性能优化，绝不能因为缓存残缺影响功能。
  *
  * @param configs MCP 服务器配置。
  * @param dir     home 目录；省略时用默认。
@@ -49,6 +50,10 @@ export function readToolCache(
     for (const [name, input] of Object.entries(configs)) {
       const entry = parsed.servers[name];
       if (!entry || entry.fingerprint !== fingerprintOf(input)) return null;
+      // 空列表不代表"该服务器确实没有工具"，而是它被写入时尚未连接。
+      // 若当成命中，启动会跳过 connectAll，这台服务器的工具将永不注册。
+      // 整体返回 null 触发全量连接补齐，宁可多连一次也不错过工具。
+      if (entry.tools.length === 0) return null;
       result[name] = entry.tools;
     }
     return result;
