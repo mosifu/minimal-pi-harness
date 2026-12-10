@@ -1,0 +1,58 @@
+
+> minimal-pi-harness@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/work_soft/work_space/AGENT_LEARN/复刻tinycode/minimal-pi-harness[39m
+
+ [32m✓[39m tests/onboarding.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 291[2mms[22m[39m
+ [32m✓[39m tests/project-memory.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 253[2mms[22m[39m
+ [32m✓[39m tests/skills.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 597[2mms[22m[39m
+ [32m✓[39m tests/config.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 334[2mms[22m[39m
+ [32m✓[39m tests/ledger.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 276[2mms[22m[39m
+ [32m✓[39m tests/eval-cli.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 125[2mms[22m[39m
+ [32m✓[39m tests/context.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 153[2mms[22m[39m
+ [32m✓[39m tests/slash.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 192[2mms[22m[39m
+ [32m✓[39m tests/recorder.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 60[2mms[22m[39m
+ [32m✓[39m tests/tools.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 2068[2mms[22m[39m
+   [32m✓[39m bash [2m(3)[22m
+     [33m[2m✓[22m[39m reports a non-zero exit code in the text, not as an error flag[33m 635[2mms[22m[39m
+     [33m[2m✓[22m[39m captures stdout[33m 596[2mms[22m[39m
+ [32m✓[39m tests/dataset.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m tests/trace.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m tests/event-store.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 372[2mms[22m[39m
+ [32m✓[39m tests/session.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 397[2mms[22m[39m
+ [32m✓[39m tests/mcp-lazy.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 609[2mms[22m[39m
+   [32m✓[39m LazyMcpManager [2m(3)[22m
+     [33m[2m✓[22m[39m 连接失败时工具调用降级为 isError 文本[33m 398[2mms[22m[39m
+ [32m✓[39m tests/repl.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m tests/tui-format.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/metrics.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/compaction.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/completion.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/event-mapper.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m tests/pi-harness.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 114[2mms[22m[39m
+ [32m✓[39m tests/tui.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 135[2mms[22m[39m
+ [32m✓[39m tests/cost.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/approval.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/history.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/metadata.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/session-choice.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/event-contract.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/usage.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/dashscope.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/text-delta.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/mcp.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 6724[2mms[22m[39m
+   [32m✓[39m MCP stdio 集成 [2m(6)[22m
+     [33m[2m✓[22m[39m 连接、枚举工具并上报状态[33m 1495[2mms[22m[39m
+     [33m[2m✓[22m[39m 不可达服务器降级为 error 态，不拖垮启动[33m 304[2mms[22m[39m
+     [33m[2m✓[22m[39m shutdown 后所有客户端进入 closed 态[33m 2883[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m33 passed[39m[22m[90m (33)[39m
+[2m      Tests [22m [1m[32m306 passed[39m[22m[90m (306)[39m
+[2m   Start at [22m 22:55:42
+[2m   Duration [22m 9.66s[2m (import 49%, tests 40%, transform 8%, worker 2%)[22m
+
+[2m    Isolate [22m [33m33 workers spawned[39m[2m · ~630ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~1.26s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+

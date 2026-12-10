@@ -1,0 +1,133 @@
+
+> minimal-pi-harness@0.1.0 test:coverage
+> vitest run --coverage
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/work_soft/work_space/AGENT_LEARN/复刻tinycode/minimal-pi-harness[39m
+      [2mCoverage enabled with [22m[33mv8[39m
+
+ [32m✓[39m tests/skills.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 245[2mms[22m[39m
+ [32m✓[39m tests/ledger.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 169[2mms[22m[39m
+ [32m✓[39m tests/eval-cli.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 135[2mms[22m[39m
+ [32m✓[39m tests/onboarding.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 269[2mms[22m[39m
+ [32m✓[39m tests/project-memory.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 236[2mms[22m[39m
+ [32m✓[39m tests/config.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 191[2mms[22m[39m
+ [32m✓[39m tests/tools.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 1618[2mms[22m[39m
+   [32m✓[39m bash [2m(3)[22m
+     [33m[2m✓[22m[39m reports a non-zero exit code in the text, not as an error flag[33m 755[2mms[22m[39m
+     [33m[2m✓[22m[39m captures stdout[33m 497[2mms[22m[39m
+ [32m✓[39m tests/mcp-lazy.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 524[2mms[22m[39m
+   [32m✓[39m LazyMcpManager [2m(3)[22m
+     [33m[2m✓[22m[39m 连接失败时工具调用降级为 isError 文本[33m 363[2mms[22m[39m
+ [32m✓[39m tests/session.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 298[2mms[22m[39m
+ [32m✓[39m tests/slash.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 58[2mms[22m[39m
+ [32m✓[39m tests/recorder.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m tests/event-store.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 239[2mms[22m[39m
+ [32m✓[39m tests/context.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/dataset.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m tests/trace.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m tests/tui.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 143[2mms[22m[39m
+ [32m✓[39m tests/pi-harness.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 138[2mms[22m[39m
+ [32m✓[39m tests/repl.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/tui-format.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/event-mapper.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/compaction.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/completion.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/metrics.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/cost.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/history.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/approval.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/session-choice.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/metadata.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/usage.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/event-contract.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/dashscope.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/text-delta.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/mcp.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 6646[2mms[22m[39m
+   [32m✓[39m MCP stdio 集成 [2m(6)[22m
+     [33m[2m✓[22m[39m 连接、枚举工具并上报状态[33m 1212[2mms[22m[39m
+     [33m[2m✓[22m[39m shutdown 后所有客户端进入 closed 态[33m 3156[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m33 passed[39m[22m[90m (33)[39m
+[2m      Tests [22m [1m[32m306 passed[39m[22m[90m (306)[39m
+[2m   Start at [22m 22:54:43
+[2m   Duration [22m 9.35s[2m (import 49%, tests 38%, transform 8%, worker 5%)[22m
+
+[2m    Isolate [22m [33m33 workers spawned[39m[2m · ~531ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~1.06s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   75.55 |    65.03 |   79.54 |   77.68 |                   
+ src               |   96.29 |       70 |   85.71 |      96 |                   
+  jsonl.ts         |     100 |      100 |     100 |     100 |                   
+  onboarding.ts    |   92.85 |    57.14 |      80 |   92.85 | 26                
+  version.ts       |     100 |      100 |     100 |     100 |                   
+ src/cli           |   88.25 |    85.11 |   80.39 |   89.78 |                   
+  completion.ts    |   89.18 |    85.71 |     100 |   96.15 | 70                
+  history.ts       |      95 |    92.85 |     100 |     100 | 15                
+  repl.ts          |   77.46 |    69.23 |   53.84 |   77.41 | 84-109            
+  ...ion-choice.ts |   63.63 |    92.85 |   42.85 |   66.66 | 52-63             
+  slash.ts         |   98.64 |    82.35 |     100 |     100 | ...20,235,253-255 
+  trace.ts         |   94.64 |    90.76 |     100 |   93.75 | 48,50,55          
+  usage.ts         |     100 |      100 |     100 |     100 |                   
+ src/config        |      95 |    84.61 |     100 |     100 |                   
+  loader.ts        |      95 |    84.61 |     100 |     100 | 53,91-96,102-106  
+ src/context       |     100 |    92.85 |     100 |     100 |                   
+  stats.ts         |     100 |    92.85 |     100 |     100 | 71                
+ src/contracts     |    90.9 |    91.66 |      75 |    90.9 |                   
+  errors.ts        |      80 |       50 |      50 |      80 | 60                
+  events.ts        |     100 |      100 |     100 |     100 |                   
+ src/cost          |     100 |       88 |     100 |     100 |                   
+  ledger.ts        |     100 |      100 |     100 |     100 |                   
+  pricing.ts       |     100 |      100 |     100 |     100 |                   
+  recorder.ts      |     100 |     62.5 |     100 |     100 | 37-48             
+ src/evaluation    |     100 |    90.47 |     100 |     100 |                   
+  cli.ts           |     100 |    93.75 |     100 |     100 | 59                
+  dataset.ts       |     100 |    88.46 |     100 |     100 | 186-187           
+  metrics.ts       |     100 |    90.47 |     100 |     100 | 110,177           
+ src/features      |   92.85 |    75.47 |   89.47 |   96.62 |                   
+  checkpoint.ts    |     100 |      100 |     100 |     100 |                   
+  compaction.ts    |      95 |    77.14 |     100 |     100 | ...,90-91,102,128 
+  hooks.ts         |   68.75 |    42.85 |      50 |   76.92 | 42-43,62          
+  ...ect-memory.ts |     100 |    85.71 |     100 |     100 | 43                
+ src/mcp           |   79.14 |    64.35 |    84.9 |   83.64 |                   
+  adapter.ts       |   55.55 |    54.54 |   57.14 |   64.28 | 89-101            
+  client.ts        |   83.01 |    54.16 |    92.3 |    85.1 | ...36,148-149,154 
+  lazy.ts          |   80.35 |    72.72 |   78.94 |   83.33 | ...62-168,182-187 
+  manager.ts       |   91.89 |    66.66 |     100 |   96.87 | 92                
+  schema.ts        |     100 |      100 |     100 |     100 |                   
+ src/permissions   |   93.61 |    87.65 |   85.71 |   95.71 |                   
+  approval.ts      |     100 |      100 |     100 |     100 |                   
+  manager.ts       |    92.5 |    83.05 |   83.33 |      95 | 144-148,165       
+ src/pi            |   30.24 |    40.39 |   36.84 |    28.8 |                   
+  adapter.ts       |   70.58 |    46.15 |   83.33 |   66.66 | 29-33             
+  event-mapper.ts  |   98.03 |    90.16 |     100 |     100 | 72-73,99,106,132  
+  runtime.ts       |       0 |        0 |       0 |       0 | 82-418            
+ src/session       |    87.7 |    63.63 |   81.25 |   90.38 |                   
+  manager.ts       |   82.35 |    57.14 |   76.47 |   81.39 | 23,91-92,144-155  
+  storage.ts       |   91.54 |       75 |   86.66 |   96.72 | 85,134            
+ src/skills        |   92.98 |    66.66 |     100 |   97.87 |                   
+  loader.ts        |    87.5 |    68.75 |     100 |      96 | 55                
+  registry.ts      |     100 |     62.5 |     100 |     100 | 56-85,90          
+ src/tools         |   74.76 |    55.48 |   86.27 |   79.74 |                   
+  args.ts          |   45.16 |    43.58 |     100 |   52.38 | 21-26,48,71-74    
+  bash.ts          |   65.93 |    45.23 |   53.33 |   69.51 | ...63,167,192-204 
+  diff.ts          |   80.45 |    67.34 |     100 |   84.93 | ...,90-91,117-118 
+  edit.ts          |   74.35 |       50 |     100 |   76.31 | 44,47,54,57,61-66 
+  find.ts          |   80.76 |    57.14 |     100 |   86.36 | 43,46,61          
+  glob.ts          |   88.88 |       75 |     100 |    87.5 | 21,27             
+  grep.ts          |   76.27 |    55.81 |     100 |   82.35 | ...95,106-107,114 
+  index.ts         |     100 |      100 |     100 |     100 |                   
+  ls.ts            |   60.52 |       35 |     100 |   65.62 | ...56-62,68,85-86 
+  paths.ts         |   82.22 |    74.07 |     100 |   85.36 | ...06,114,126,137 
+  read.ts          |   86.48 |    53.84 |     100 |   88.57 | 48,55,62,76       
+  walk.ts          |   80.95 |    65.38 |     100 |   93.75 | 54,88             
+  write.ts         |   85.71 |       50 |     100 |      90 | 41,49             
+ src/tui           |   31.25 |    36.58 |   42.85 |   33.55 |                   
+  App.tsx          |   27.94 |    28.12 |    37.5 |   30.64 | 60-71,77-117      
+  format.ts        |   86.36 |    74.07 |     100 |   86.36 | 60-62,67          
+  run-tui.ts       |   17.14 |    21.87 |   31.81 |   18.46 | ...,76-80,121-216 
+-------------------|---------|----------|---------|---------|-------------------

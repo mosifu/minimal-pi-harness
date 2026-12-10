@@ -4,6 +4,108 @@
 > 轮次 QA-2026-12-05-R1（初始 Audit Mode）→ **R2 Fix & Verify Mode**（用户授权后修复 BUG-001）。
 > R2 只改了包元数据与测试，未改 `src/` 业务代码。
 > **R5（2026-12-07）：全屏 TUI 与费用管理专项，Fix & Verify Mode，发现并修复 P0 资金缺陷 BUG-R5-001。**
+> **R9（2026-12-10）：HEAD `a434f69` 全量复测，Audit Mode，发现 1 个 P1 缺陷 BUG-R9-001（未修复，待授权）。**
+
+## R9 增补摘要（2026-12-10）— HEAD a434f69 全量复测
+
+### 摘要
+
+| 项目 | 内容 |
+|---|---|
+| 轮次 | QA-2026-12-10-R9（用户要求「用 skill 全量测试项目」） |
+| 授权模式 | **Audit Mode**（未修改任何业务源码） |
+| 测试对象 | `a434f6997aea901710fe27b8daecf5606dd8e860`，master，工作区干净，与 origin 同步 |
+| 前序基线 | R5/R6 @ `bc1ad9f`；本轮 HEAD 前进 8 个 commit（TUI 风格改造、MCP 元数据缓存、费用修复等） |
+| 四门禁 | typecheck / lint / test / build 全 exit 0（本轮实测，非沿用前序） |
+| 测试数 | **33 文件 / 304 测试全过**，与 README 声称一致 |
+| 覆盖率（实测） | 语句 **75.53%** / 分支 **64.9%** / 函数 **79.54%** / 行 **77.67%** |
+| 缺陷 | **1 个 P1**：BUG-R9-001 多服务器 MCP 懒连接写空工具缓存（L4 真实运行复现 2 次，未修复） |
+| 最终结论 | **PASS WITH RISKS**（四门禁与 P0 功能全绿；1 个 P1 缺陷待授权修复） |
+
+### 测试范围与功能覆盖
+
+In Scope：四门禁、33 测试文件、mock E2E（正常+hooks / plan / mcp 快照）、实施文档 §8.3 六条必备反例、覆盖率、HEAD 新增改动（TUI/MCP/onboarding/context）静态审查。
+Out of Scope：真实模型付费调用、生产环境、Git 推送、业务源码修改。
+Blocked Scope：无。Skipped：定时唤醒（本轮为单会话，不适用）；跨厂商对抗评委（多模型能力未启用，声明同源盲区风险）。
+
+| 功能 ID | 功能点 | 状态 | 依据 |
+|---|---|---|---|
+| F-01~F-09 | 模型/Pi 适配/权限/事件/三拓展/项目记忆/会话/Skills | PASS（304 全量覆盖） | EV-R9-TEST.txt |
+| F-10 | MCP stdio 多服并行/故障隔离 | **部分：发现 BUG-R9-001** | EV-R9-MCP.txt + EV-R9-DEFECT-REPRO |
+| F-11~F-13 | 压缩摘要/CLI/TUI 组件 | PASS（组件级 + 静态） | EV-R9-TEST.txt、EV-R9-E2E-*.txt |
+| F-14 | 费用台账（P0 资金） | PASS（R5 修复回归保持） | cost.test.ts 13 测试全过 |
+| F-15~F-20 | 追踪/审批/评估/配置/路径守卫/取消 | PASS | EV-R9-TEST.txt、EV-R9-COUNTEREXAMPLES.txt |
+
+### 缺陷清单（本轮新增）
+
+| BUG ID | 严重度 | 标题 | 九分类 | 根因证据级别 | 状态 |
+|---|---|---|---|---|---|
+| BUG-R9-001 | P1 | 多服务器 MCP 懒连接时，连接 A 把 B 的空工具列表写入磁盘缓存 | 产品缺陷 + 测试漏检 | **确认（L4 运行时证据 ×2）** | OPEN，待授权修复 |
+
+**判别性症状**：配置两台 MCP 服务器，只调用其中一台的工具后，另一台的工具在下次启动的 Agent 注册中消失。
+**根因**：`src/mcp/lazy.ts:157` 的 `connectOne()` 调用 `writeToolCache(this.configs, { [serverName]: tools })`——传入全量配置但只有单台工具，`writeToolCache` 对每台配置写 `tools[name] ?? []`，未连接服务器被写入空数组；下次启动 `readToolCache` 因全量指纹匹配而返回该空列表（非 null），缓存命中却无工具。
+**为何漏检**：`tests/mcp-lazy.test.ts` 的 configs 仅含单台 `test-mcp`（L14-16），无法触发多服务器路径——与 R5「253 条全过仍漏 P0」同源的测试设计盲区。
+**影响范围**：仅在配置 ≥2 台 MCP 服务器且按需连接路径触发时发生；R9 实测单台配置（`test-mcp` 2 工具）不受影响。
+**复现证据**：`test-artifacts/EV-R9-DEFECT-REPRO.txt`、`EV-R9-DEFECT-REPRO2.txt`（真实编译产物 `dist/mcp/lazy.js`，两次独立 mkdtemp 重置）。
+**修复建议**（未实施）：`connectOne` 写缓存时只传当前服务器的配置子集；或让 `writeToolCache` 跳过 `tools[name]` 缺失的服务器。二者取其一，并补一条双服务器回归测试。
+
+### 观察项与文档漂移（不建缺陷）
+
+| 项 | 实测 | 声称 | 处置 |
+|---|---|---|---|
+| README 覆盖率数字 | 行 77.67 / 分支 64.9 / 函数 79.54 | 行 78.36 / 分支 60.11 / 函数 79.78 | 源码改动后未更新，文档漂移待确认（P2，非产品缺陷） |
+| 实施文档 §9 事件数 | 13 events | 14 events | 该数字属「待确认预期」，非验收标准，记为观察 |
+| 实施文档 §10 TUI 状态 | TUI 已实现（HEAD commit 1ec2d5c） | 「已移除全屏渲染 TUI」 | 文档漂移待确认（P2，非产品缺陷） |
+
+### 证据索引（R9）
+
+| 证据 ID | 路径 | 内容 |
+|---|---|---|
+| EV-R9-TYPE / LINT / TEST / BUILD | `test-artifacts/EV-R9-*.txt` | 四门禁完整日志，全 exit 0 |
+| EV-R9-COVERAGE | `test-artifacts/EV-R9-COVERAGE.txt` | V8 覆盖率报告 |
+| EV-R9-E2E-NORMAL / PLAN | `test-artifacts/EV-R9-E2E-*.txt` | mock 三条旅程中两条（正常+hooks、plan） |
+| EV-R9-MCP | `test-artifacts/EV-R9-MCP.txt` | MCP 状态快照（1 服 2 工具） |
+| EV-R9-COUNTEREXAMPLES | `test-artifacts/EV-R9-COUNTEREXAMPLES.txt` | 权限/守卫/事件/费用 50 测试 |
+| EV-R9-DEFECT-REPRO / 2 | `test-artifacts/EV-R9-DEFECT-REPRO*.txt` | BUG-R9-001 真实复现 ×2 |
+| TEST_PLAN_R9 | `test-artifacts/TEST_PLAN_R9.md` | RTM、风险、退出谓词 |
+| decision.tsv | `test-artifacts/decision.tsv` | 13 条决策台账，自查对账 6 列齐全 |
+
+### 能力协商与退出谓词
+
+能力协商：终端/构建/测试/mock E2E/MCP stdio/保存证据=可用；并行与只读子代理=可用（本轮未启用，主线串行）；会话日志读取=不支持（decision 对账降级自查）；定时唤醒=不适用（单会话）；TTY 全屏真实交互=本轮不重跑（R6 已有真实模型证据，Audit Mode 不付费）。
+
+退出谓词逐项对照（Phase 2 冻结，10 条）：①四门禁实测 exit 0 ✓；②P0 功能 F-03/04/05/08/14/19 全 PASS ✓；③无 FAIL，1 个静态确认缺陷已九分类建票 ✓；④覆盖率实测并与 README 核对 ✓；⑤mock E2E 三条旅程执行 ✓；⑥MCP 快照执行 ✓；⑦decision.tsv 建立并对账 ✓；⑧R9 报告与证据齐全 ✓；⑨未改业务源码 ✓；⑩文档漂移如实记录、未夸大完成 ✓。**10/10 满足，谓词未放松。**
+
+结论依据：四门禁与全部 P0 功能通过、退出谓词全满足，但存在 1 个确认未修复的 P1 产品缺陷（BUG-R9-001）与 3 项文档漂移，故为 **PASS WITH RISKS** 而非 PASS。
+
+> 上方为 R9 审计时的原始结论，保留不改写。修复后状态见下段。
+
+## R9-FIX 修复后更新（2026-12-10）— 用户授权修复全部发现项
+
+| 项目 | 内容 |
+|---|---|
+| 触发 | 用户明确要求「把发现的缺陷全部修复了」 |
+| 授权模式 | **Fix & Verify Mode**（仅修复审计发现项，无新增范围） |
+| 最终结论 | **PASS**（R9 的 PASS WITH RISKS 已消除全部风险项） |
+| 测试数 | 33 文件 / **306 测试全过**（新增 2 条双服务器回归） |
+| 覆盖率（修复后实测） | 语句 **75.55%** / 分支 **65.03%** / 函数 **79.54%** / 行 **77.68%** |
+
+### 修复项清单
+
+| 项 | 类型 | 处置 | 验证证据 |
+|---|---|---|---|
+| BUG-R9-001（P1） | 产品缺陷 | `src/mcp/lazy.ts` 的 `readToolCache` 遇任一服务器空工具列表即返回 null，触发 CLI 已有的 `connectAll` 补齐路径；补 2 条双服务器回归测试 | TDD 红 EV-R9-FIX-TEST-BEFORE.txt → 绿 EV-R9-FIX-TEST-AFTER.txt；同表面复现 ×2 EV-R9-FIX-REPRO-AFTER*.txt |
+| README 覆盖率数字 | 文档漂移 | 更新为实测 306 测试 / 77.68 / 65.03 / 79.54 | README.md + EV-R9-FIX-COVERAGE.txt |
+| 实施文档 §9 事件数 | 文档漂移 | 14 → 13，并注明事件数随工具调用变化非固定验收值 | 实施文档.md + EV-R9-FIX-REPRO |
+| 实施文档 §10/§3 TUI 状态 | 文档漂移 | 改为「已实现 `--tui`，非 TTY 回退 REPL」 | 实施文档.md |
+| QA 脚本 lint 违规 | 测试资产 | `eslint.config.js` 将 `test-artifacts/**/*.mjs` 纳入 Node 全局豁免 | EV-R9-FIX-LINT.txt exit 0 |
+
+### 修复门七条件核对（fix-and-tdd.md §3）
+
+1. 用户授权在案 ✓（"把发现的缺陷全部修复了"）；2. 缺陷 confirmed ×2 ✓；3. 根因有 L4 运行时证据 ✓；
+4. 变更最小（lazy.ts 4 行 + JSDoc，2 条回归）✓；5. 回归测试补齐 ✓；6. 同路径 after ×2 + 爆炸半径烟测（四门禁 306 全过、--mcp、mock E2E）✓；7. before/after 证据对落盘 ✓。**7/7 满足。**
+
+未执行：git commit / push（playbook §1.6 规定修复报告待用户裁决，不代提交）。修复已在工作区，待用户决定提交时机与 message。
 
 ## R5 增补摘要（2026-12-07）— TUI 与费用管理专项
 

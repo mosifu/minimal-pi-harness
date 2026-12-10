@@ -1,0 +1,54 @@
+
+> minimal-pi-harness@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/work_soft/work_space/AGENT_LEARN/复刻tinycode/minimal-pi-harness[39m
+
+ [32m✓[39m tests/skills.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 139[2mms[22m[39m
+ [32m✓[39m tests/ledger.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 126[2mms[22m[39m
+ [32m✓[39m tests/config.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+ [32m✓[39m tests/slash.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 73[2mms[22m[39m
+ [32m✓[39m tests/project-memory.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 67[2mms[22m[39m
+ [32m✓[39m tests/onboarding.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/tools.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 796[2mms[22m[39m
+ [32m✓[39m tests/context.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m tests/eval-cli.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m tests/recorder.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m tests/trace.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m tests/dataset.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m tests/mcp-lazy.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 362[2mms[22m[39m
+   [32m✓[39m LazyMcpManager [2m(3)[22m
+     [33m[2m✓[22m[39m 连接失败时工具调用降级为 isError 文本[33m 301[2mms[22m[39m
+ [32m✓[39m tests/compaction.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/repl.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/pi-harness.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 115[2mms[22m[39m
+ [32m✓[39m tests/event-store.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 209[2mms[22m[39m
+ [32m✓[39m tests/tui.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 130[2mms[22m[39m
+ [32m✓[39m tests/session.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 283[2mms[22m[39m
+ [32m✓[39m tests/metrics.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/event-mapper.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/tui-format.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/completion.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/cost.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/session-choice.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/usage.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/history.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/event-contract.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/approval.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/metadata.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/dashscope.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/text-delta.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/mcp.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 6072[2mms[22m[39m
+   [32m✓[39m MCP stdio 集成 [2m(6)[22m
+     [33m[2m✓[22m[39m 连接、枚举工具并上报状态[33m 1172[2mms[22m[39m
+     [33m[2m✓[22m[39m shutdown 后所有客户端进入 closed 态[33m 2695[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m33 passed[39m[22m[90m (33)[39m
+[2m      Tests [22m [1m[32m304 passed[39m[22m[90m (304)[39m
+[2m   Start at [22m 22:44:14
+[2m   Duration [22m 8.04s[2m (import 53%, tests 38%, transform 7%, worker 2%)[22m
+
+[2m    Isolate [22m [33m33 workers spawned[39m[2m · ~422ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~844ms faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+

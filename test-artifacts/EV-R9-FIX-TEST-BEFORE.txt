@@ -1,0 +1,55 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/work_soft/work_space/AGENT_LEARN/复刻tinycode/minimal-pi-harness[39m
+
+ [31m❯[39m tests/mcp-lazy.test.ts [2m([22m[2m10 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 229[2mms[22m[39m
+   [31m❯[39m MCP 工具元数据缓存 [2m(7)[22m
+     [32m✓[39m 缓存写入后可读取，且工具元数据一致[32m 12[2mms[22m[39m
+     [32m✓[39m 无缓存文件时返回 null[32m 2[2mms[22m[39m
+     [32m✓[39m 配置变更（args 不同）时缓存失效[32m 6[2mms[22m[39m
+     [32m✓[39m 坏 JSON 视为无缓存，不让启动失败[32m 7[2mms[22m[39m
+     [32m✓[39m 指纹只含 command/args/cwd，env 变化不误失效[32m 2[2mms[22m[39m
+[31m     [31m×[31m 任一服务器缓存工具为空时整体失效，回退到全量连接补齐[39m[32m 12[2mms[22m[39m
+     [32m✓[39m 双服务器均有工具时缓存可正常读取[32m 6[2mms[22m[39m
+   [32m✓[39m LazyMcpManager [2m(3)[22m
+     [32m✓[39m 构造与 statuses 不触发子进程连接[32m 4[2mms[22m[39m
+     [32m✓[39m 调用不存在的服务器返回明确错误，不抛异常[32m 5[2mms[22m[39m
+     [32m✓[39m 连接失败时工具调用降级为 isError 文本[32m 170[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/mcp-lazy.test.ts[2m > [22mMCP 工具元数据缓存[2m > [22m任一服务器缓存工具为空时整体失效，回退到全量连接补齐
+[31m[1mAssertionError[22m: expected { serverA: [ { …(3) } ], serverB: [] } to be null[39m
+
+[32m- Expected:[39m
+null
+
+[31m+ Received:[39m
+{
+  "serverA": [
+    {
+      "description": "回声",
+      "inputSchema": {
+        "type": "object",
+      },
+      "name": "echo",
+    },
+  ],
+  "serverB": [],
+}
+
+[36m [2m❯[22m tests/mcp-lazy.test.ts:[2m59:37[22m[39m
+    [90m 57|[39m     [90m// 模拟 connectOne 只写了 A 的真实工具、B 留下空列表的残缺缓存。[39m
+    [90m 58|[39m     [34mwriteToolCache[39m(two[33m,[39m { serverA[33m:[39m tools }[33m,[39m dir)[33m;[39m
+    [90m 59|[39m     [34mexpect[39m([34mreadToolCache[39m(two[33m,[39m dir))[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m   |[39m                                     [31m^[39m
+    [90m 60|[39m   })[33m;[39m
+    [90m 61|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m9 passed[39m[22m[90m (10)[39m
+[2m   Start at [22m 22:52:33
+[2m   Duration [22m 1.20s[2m (import 64%, tests 26%, transform 9%, worker 1%)[22m
+

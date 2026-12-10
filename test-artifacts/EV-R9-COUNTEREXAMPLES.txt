@@ -1,0 +1,13 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mD:/work_soft/work_space/AGENT_LEARN/复刻tinycode/minimal-pi-harness[39m
+
+ [32m✓[39m tests/cost.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/event-contract.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/tools.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 488[2mms[22m[39m
+ [32m✓[39m tests/pi-harness.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 63[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m50 passed[39m[22m[90m (50)[39m
+[2m   Start at [22m 22:45:57
+[2m   Duration [22m 1.25s[2m (import 55%, tests 38%, transform 5%, worker 2%)[22m
+

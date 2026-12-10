@@ -1,0 +1,28 @@
+=== 写缓存后磁盘内容 ===
+{
+  "version": 1,
+  "servers": {
+    "serverA": {
+      "fingerprint": "{\"command\":\"node\",\"args\":[\"a.mjs\"],\"cwd\":\"\"}",
+      "tools": [
+        {
+          "name": "tool_from_A",
+          "description": "A",
+          "inputSchema": {
+            "type": "object"
+          }
+        }
+      ]
+    },
+    "serverB": {
+      "fingerprint": "{\"command\":\"node\",\"args\":[\"b.mjs\"],\"cwd\":\"\"}",
+      "tools": []
+    }
+  }
+}
+serverA tools: 1
+serverB tools: 0 (未连接却写入了缓存条目)
+=== 下次启动 readToolCache 结果 ===
+loaded non-null: true
+loaded serverA tools: 1
+loaded serverB tools: 0 (空 → 该服务器的工具不会注册给 Agent)

@@ -1,0 +1,20 @@
+﻿ts	phase	decision	why	evidence	result
+2026-12-10T22:41:00+08:00	Phase0	本轮定为 R9 全量复测，Audit Mode	HEAD 已从 R5 基线 bc1ad9f 前进到 a434f69，前序自报 PASS 不能作为当前版本证明	git rev-parse HEAD=a434f6997aea901710fe27b8daecf5606dd8e860	committed
+2026-12-10T22:41:20+08:00	Phase0	能力协商：并行/只读子代理可用，主线串行执行	本轮范围可控，串行即可保证证据一致；子代理能力探测为「可用」但本轮不启用	capability-negotiation §2.1/2.2	committed
+2026-12-10T22:41:40+08:00	Phase0	TTY 全屏交互降级为组件级+静态复核，不重跑真实模型	R6 已有真实模型 TTY 证据；Audit Mode 默认不产生付费调用	TEST_SELF_CHECK R6 段落 EV-R6-REAL-TTY	downgrade
+2026-12-10T22:42:00+08:00	Phase0	会话日志能力不支持，decision 对账降级为自查	当前无会话 transcript 读取工具	capability-negotiation §2.7	downgrade
+2026-12-10T22:42:30+08:00	Phase2	退出谓词先写后冻结（10 条）	predicate-and-decision-log §1 要求	TEST_PLAN_R9.md §6	committed
+2026-12-10T22:42:50+08:00	Phase2	文档漂移（README 304/33、实施文档 TUI 移除）记为待确认，不建产品缺陷	预期来源冲突但无运行时反证，按「宁可不建不猜」	README.md L85-86 / 实施文档.md L248	committed
+2026-12-10T22:52:00+08:00	Phase4	四门禁全部实测执行，非沿用前序自报	HEAD 已变，必须当前源码重跑	EV-R9-TYPE/LINT/TEST/BUILD.txt 全 exit=0	committed
+2026-12-10T22:53:00+08:00	Phase4	README 测试数 304/33 核实为准确；覆盖率数字漂移待确认	npm test 实测 304/33 一致；覆盖率实测 75.53/64.9/79.54/77.67 与 README 78.36/60.11/79.78 不符	EV-R9-TEST.txt / EV-R9-COVERAGE.txt	committed
+2026-12-10T22:54:00+08:00	Phase5	mock E2E 三条旅程实际执行（正常+hooks、plan、mcp 快照）	验证核心链路在 HEAD 上可用	EV-R9-E2E-NORMAL/PLAN.txt / EV-R9-MCP.txt	committed
+2026-12-10T22:55:00+08:00	Phase5	实施文档 §9 预期 14 events 实测 13，记为观察项不建缺陷	该数字属「仅可从实现推断的待确认预期」，非验收标准	EV-R9-E2E-NORMAL.txt / 实施文档.md L236	committed
+2026-12-10T22:58:00+08:00	Phase6	建票 BUG-R9-001（P1）：多服务器懒连接写空工具缓存	L4 真实运行复现 2 次，中间 mkdtemp 重置；managers 单台连接正确，缺陷在 lazy.ts:157 用全量 configs 写单台 tools	EV-R9-DEFECT-REPRO.txt / REPRO2.txt / src/mcp/lazy.ts:157	committed
+2026-12-10T22:58:30+08:00	Phase6	BUG-R9-001 归因为产品缺陷 + 测试漏检（九分类）	单服务器用例 mcp-lazy.test.ts 无法触发多服务器路径，与 R5 漏检模式同类	tests/mcp-lazy.test.ts:14-16	committed
+2026-12-10T22:59:00+08:00	Phase6	Audit Mode 不修复，只报告，待用户授权	用户仅要求全量测试，未授权 Fix	SKILL §3	committed
+2026-12-10T23:02:00+08:00	Phase7	用户授权进入 Fix & Verify Mode，修复全部 R9 发现项	用户明确「把发现的缺陷全部修复了」	用户指令	committed
+2026-12-10T23:03:00+08:00	Phase7	BUG-R9-001 修复方案选 readToolCache 空列表整体失效，而非只写子集	CLI 依赖 null 作为补齐信号；部分空缓存会跳过 connectAll 致工具消失；子集方案留永久残缺	src/cli/index.ts:175-179 + EV-R9-FIX-REPRO-AFTER.txt	committed
+2026-12-10T23:04:00+08:00	Phase7	TDD 红→绿：先写双服务器回归，确认因正确原因失败再修	fix-and-tdd §2	EV-R9-FIX-TEST-BEFORE.txt / AFTER.txt	committed
+2026-12-10T23:05:00+08:00	Phase7	同表面 after ×2 + 四门禁 + E2E 烟测全通过	prove-it-works；fix-and-tdd §3 七条件	EV-R9-FIX-REPRO-AFTER/AFTER2 + EV-R9-FINAL-*	committed
+2026-12-10T23:06:00+08:00	Phase7	QA 复现脚本 lint 违规通过 eslint 配置豁免修复（与 demo/scripts 一致）	违规来自本轮 QA 资产，非业务代码；最小且一致	EV-R9-FIX-LINT.txt exit 0	committed
+2026-12-10T23:07:00+08:00	Phase7	不执行 git commit/push，修复报告待用户裁决	playbook §1.6 明令不代提交	fix-and-tdd.md:14	committed

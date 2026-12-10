@@ -1,0 +1,3 @@
+[skills] discovered 1
+[mcp] 1 servers: 缓存就绪（按需连接）
+connected	test-mcp	2 tools	node

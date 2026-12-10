@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "servers": {
+    "test-mcp": {
+      "fingerprint": "{\"command\":\"node\",\"args\":[\"D:/work_soft/work_space/AGENT_LEARN/复刻tinycode/minimal-pi-harness/fixtures/mock-mcp/server.mjs\"],\"cwd\":\"\"}",
+      "tools": [
+        {
+          "name": "echo",
+          "description": "",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false,
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        },
+        {
+          "name": "fail",
+          "description": "",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "$schema": "http://json-schema.org/draft-07/schema#"
+          }
+        }
+      ]
+    }
+  }
+}

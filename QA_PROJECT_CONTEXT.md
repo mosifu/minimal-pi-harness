@@ -135,3 +135,32 @@
 ### R5 已发现缺陷
 - BUG-R5-001（P0，资金）：calculateCost 误认为 input 含 cacheRead，
   383/383 真实样本证明二者并列，导致费用最多低估约 82%。证据见 EV-R5-BUG001-BEFORE.txt。
+
+---
+
+## R9 上下文更新（2026-12-10）— 全量复测
+
+| 项 | 值 |
+|---|---|
+| Git Commit | `a434f6997aea901710fe27b8daecf5606dd8e860`（master，clean，与 origin 同步） |
+| 轮次 / 模式 | QA-2026-12-10-R9 / Audit Mode（未改业务源码） |
+| 实测测试数 | 33 文件 / 304 测试全过；四门禁 exit 0 |
+| 实测覆盖率 | 语句 75.53% / 分支 64.9% / 函数 79.54% / 行 77.67% |
+| 结论 | PASS WITH RISKS |
+| 新增缺陷 | BUG-R9-001（P1，未修复）：多服务器 MCP 懒连接写空工具缓存；根因 `src/mcp/lazy.ts:157`；L4 复现 ×2 |
+| 测试盲区 | `tests/mcp-lazy.test.ts` 仅单服务器配置，无法触发多服路径（与 R5 漏检同源） |
+| 文档漂移（待确认，非产品缺陷） | README 覆盖率数字过时；实施文档 §9 事件数 14≠13、§10「TUI 已移除」与现状矛盾 |
+| 下一步 | ~~待用户授权修复~~ **已完成（R9-FIX）**：BUG-R9-001 已修 + 2 条回归；README/实施文档漂移已更新 |
+| 恢复入口 | TEST_SELF_CHECK.md「R9 增补摘要」+「R9-FIX 修复后更新」+ test-artifacts/TEST_PLAN_R9.md + decision.tsv |
+
+### R9-FIX 更新（2026-12-10，用户授权修复）
+
+| 项 | 值 |
+|---|---|
+| 模式 | Fix & Verify Mode（仅修审计发现项） |
+| 业务源码改动 | `src/mcp/lazy.ts`（readToolCache 空列表整体失效）；`tests/mcp-lazy.test.ts`（+2 双服务器回归）；`eslint.config.js`（QA 脚本 Node 全局豁免） |
+| 文档改动 | README.md（306 测试/新覆盖率）、docs/实施文档.md（TUI 状态 + 事件数）、docs/修复文档.md（FIX-020）、docs/测试用例.md（R9-F 验证）、TEST_SELF_CHECK.md（R9-FIX 段） |
+| 修复后门禁 | typecheck/lint/test/build 全 exit 0；306 测试；覆盖率 75.55/65.03/79.54/77.68 |
+| 修复后结论 | **PASS**（R9 的 PASS WITH RISKS 风险项全部消除） |
+| 未执行 | git commit / push（playbook 规定待用户裁决） |
+| 回滚路径 | 修复前状态可通过 `git diff` 逐项回退；关键逻辑改动仅 lazy.ts 4 行 |
